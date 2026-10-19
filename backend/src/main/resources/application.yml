@@ -1,0 +1,41 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+spring:
+  application:
+    name: qltbyt-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/qltbyt}
+    username: ${DB_USERNAME:qltbyt}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    enabled: true
+  jackson:
+    time-zone: UTC
+    serialization:
+      write-dates-as-timestamps: false
+  mvc:
+    log-request-details: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+springdoc:
+  api-docs:
+    version: OPENAPI_3_0
+app:
+  jwt-secret: ${JWT_SECRET}
+  access-token-minutes: 15
+  refresh-token-days: 7
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  demo-enabled: ${APP_DEMO_ENABLED:false}
+  demo-password: ${APP_DEMO_PASSWORD:}

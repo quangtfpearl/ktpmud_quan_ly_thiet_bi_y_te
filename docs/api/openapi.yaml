@@ -1,0 +1,815 @@
+openapi: 3.0.1
+info:
+  title: Quản lý Thiết bị Y tế — Backend đợt 1
+  description: "API tài khoản, khoa, danh mục, thiết bị và sửa chữa. Chưa hoàn thà\
+    nh toàn bộ 7 phân hệ."
+  version: 0.1.0
+servers:
+- url: http://127.0.0.1:8080
+  description: Generated server url
+security:
+- bearerAuth: []
+paths:
+  /api/v1/equipments/{id}:
+    get:
+      tags:
+      - equipment-controller
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+    put:
+      tags:
+      - equipment-controller
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EquipmentInput"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/departments/{id}:
+    put:
+      tags:
+      - organization-controller
+      operationId: update_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepartmentInput"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/users:
+    get:
+      tags:
+      - user-controller
+      operationId: list
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type: object
+    post:
+      tags:
+      - user-controller
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUser"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/repair-requests:
+    get:
+      tags:
+      - repair-controller
+      operationId: list_1
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultMapStringObject"
+    post:
+      tags:
+      - repair-controller
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestInput"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/repair-requests/{id}/complete:
+    post:
+      tags:
+      - repair-controller
+      operationId: complete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Completion"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/repair-requests/{id}/accept:
+    post:
+      tags:
+      - repair-controller
+      operationId: accept
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/equipments:
+    get:
+      tags:
+      - equipment-controller
+      operationId: list_2
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          maxLength: 120
+          minLength: 0
+          type: string
+      - name: departmentId
+        in: query
+        required: false
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultMapStringObject"
+    post:
+      tags:
+      - equipment-controller
+      operationId: create_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EquipmentInput"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/equipments/{id}/assignees:
+    get:
+      tags:
+      - equipment-controller
+      operationId: assignees
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type: object
+    post:
+      tags:
+      - equipment-controller
+      operationId: assign
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Assignment"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v1/departments:
+    get:
+      tags:
+      - organization-controller
+      operationId: list_3
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type: object
+    post:
+      tags:
+      - organization-controller
+      operationId: create_3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepartmentInput"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/departments/{id}/members:
+    post:
+      tags:
+      - organization-controller
+      operationId: add
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Membership"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v1/auth/refresh:
+    post:
+      tags:
+      - auth-controller
+      operationId: refresh
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+      security: []
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - auth-controller
+      operationId: logout
+      responses:
+        "204":
+          description: No Content
+  /api/v1/auth/login:
+    post:
+      tags:
+      - auth-controller
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+      security: []
+  /api/v1/users/{id}/active:
+    patch:
+      tags:
+      - user-controller
+      operationId: active
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActiveInput"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v1/repair-requests/{id}:
+    get:
+      tags:
+      - repair-controller
+      operationId: get_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/equipments/{id}/history:
+    get:
+      tags:
+      - repair-controller
+      operationId: history
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/catalogs:
+    get:
+      tags:
+      - catalog-controller
+      operationId: all
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/auth/me:
+    get:
+      tags:
+      - auth-controller
+      operationId: me
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+components:
+  schemas:
+    EquipmentInput:
+      required:
+      - code
+      - departmentId
+      - deviceId
+      - title
+      type: object
+      properties:
+        code:
+          maxLength: 50
+          minLength: 0
+          type: string
+        title:
+          maxLength: 255
+          minLength: 0
+          type: string
+        departmentId:
+          type: integer
+          format: int64
+        deviceId:
+          type: integer
+          format: int64
+        model:
+          maxLength: 255
+          minLength: 0
+          type: string
+        serial:
+          maxLength: 255
+          minLength: 0
+          type: string
+        assetType:
+          maxLength: 255
+          minLength: 0
+          type: string
+        manufacturer:
+          maxLength: 255
+          minLength: 0
+          type: string
+        origin:
+          maxLength: 255
+          minLength: 0
+          type: string
+        qrCode:
+          maxLength: 255
+          minLength: 0
+          type: string
+        importPrice:
+          type: number
+        firstValue:
+          type: number
+        presentValue:
+          type: number
+        riskLevel:
+          pattern: "LOAI_[ABCD]"
+          type: string
+        unitId:
+          type: integer
+          format: int64
+        providerId:
+          type: integer
+          format: int64
+        projectId:
+          type: integer
+          format: int64
+        version:
+          type: integer
+          format: int64
+    DepartmentInput:
+      required:
+      - code
+      - name
+      type: object
+      properties:
+        code:
+          maxLength: 50
+          minLength: 0
+          type: string
+        name:
+          maxLength: 255
+          minLength: 0
+          type: string
+        address:
+          maxLength: 255
+          minLength: 0
+          type: string
+        email:
+          maxLength: 255
+          minLength: 0
+          type: string
+          format: email
+        phone:
+          maxLength: 20
+          minLength: 0
+          type: string
+    CreateUser:
+      required:
+      - displayName
+      - email
+      - password
+      - roles
+      - username
+      type: object
+      properties:
+        username:
+          maxLength: 255
+          minLength: 0
+          type: string
+        displayName:
+          maxLength: 255
+          minLength: 0
+          type: string
+        email:
+          maxLength: 255
+          minLength: 0
+          type: string
+          format: email
+        password:
+          maxLength: 72
+          minLength: 12
+          type: string
+        roles:
+          maxItems: 5
+          minItems: 0
+          uniqueItems: true
+          type: array
+          items:
+            minLength: 1
+            type: string
+    RequestInput:
+      required:
+      - equipmentId
+      - issueDescription
+      type: object
+      properties:
+        equipmentId:
+          type: integer
+          format: int64
+        issueDescription:
+          maxLength: 500
+          minLength: 0
+          type: string
+        priority:
+          pattern: CAO|TRUNG_BINH|THAP
+          type: string
+    Completion:
+      required:
+      - repairCost
+      - repairDetails
+      - resultStatus
+      - version
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+        repairCost:
+          type: number
+        repairDetails:
+          maxLength: 500
+          minLength: 0
+          type: string
+        resultStatus:
+          minLength: 1
+          pattern: PHUC_HOI|CHUA_PHUC_HOI
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+    Assignment:
+      required:
+      - relationType
+      - userId
+      type: object
+      properties:
+        userId:
+          type: integer
+          format: int64
+        relationType:
+          maxLength: 255
+          minLength: 0
+          type: string
+    Membership:
+      required:
+      - startedOn
+      - userId
+      type: object
+      properties:
+        userId:
+          type: integer
+          format: int64
+        startedOn:
+          type: string
+          format: date
+    RefreshRequest:
+      required:
+      - refreshToken
+      type: object
+      properties:
+        refreshToken:
+          maxLength: 100
+          minLength: 0
+          type: string
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+        user:
+          type: object
+          additionalProperties:
+            type: object
+    LoginRequest:
+      required:
+      - password
+      - username
+      type: object
+      properties:
+        username:
+          maxLength: 255
+          minLength: 0
+          type: string
+        password:
+          maxLength: 72
+          minLength: 0
+          type: string
+        deviceName:
+          maxLength: 255
+          minLength: 0
+          type: string
+    ActiveInput:
+      required:
+      - active
+      type: object
+      properties:
+        active:
+          type: boolean
+    PageResultMapStringObject:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: object
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int64
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
