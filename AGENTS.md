@@ -42,7 +42,7 @@
 
 ## Hiện trạng
 
-Có hai nguồn Word, tài liệu, backend đợt 1, frontend demo, script Windows, migration 30 bảng và integration test trên PostgreSQL thật. Hướng dẫn ở `backend/README.md`, `frontend/README.md`; bằng chứng ở `docs/testing/`. Frontend mới bao phủ demo hồ sơ thiết bị–sửa chữa; Gateway và các API/UI phân hệ còn lại chưa hoàn thành; chưa khởi tạo Git/CI. Không coi migration có đủ bảng là phần mềm đã đủ phạm vi.
+Có hai nguồn Word, tài liệu, backend đợt 1, frontend demo, script Windows, migration 30 bảng và integration test trên PostgreSQL thật. Hướng dẫn ở `backend/README.md`, `frontend/README.md`; bằng chứng ở `docs/testing/`. Git đã khởi tạo và commit đầu ebd6a86 đã push main lên GitHub theo log người dùng. Đã tạo Neon và đang chuẩn bị đóng gói cho Render, chưa xác nhận ứng dụng online chạy được. Đọc `docs/11-trien-khai-render-neon.md` trước triển khai. Gateway, CI và các API/UI phân hệ còn lại chưa hoàn thành. Không coi migration có đủ bảng là phần mềm đã đủ phạm vi.
 
 ## Quy ước backend đợt đầu
 
@@ -59,3 +59,11 @@ Có hai nguồn Word, tài liệu, backend đợt 1, frontend demo, script Windo
 - Form chọn ID từ API thật; giữ version khi sửa/hoàn tất và hiển thị lỗi 400/403/409. Không hardcode ID seed hoặc mật khẩu, không đưa file môi trường gốc vào frontend.
 - Build bằng `scripts/build-frontend.ps1`, client test bằng `scripts/test-frontend.ps1`. E2E dùng Edge/API local và tạo hồ sơ `UI-E2E-*` trong DB demo; giữ lịch sử, không dùng DB thật. Không ghi kết quả chưa chạy.
 - `frontend/node_modules`, `frontend/dist`, kết quả Playwright và secret local bị Git bỏ qua. Vite proxy không thay API Gateway. Không chạy thêm frontend/backend trùng cổng khi phiên cũ đang chạy.
+
+## Quy ước triển khai demo online
+
+- Dockerfile đóng gói frontend vào JAR qua profile Maven `bundle-web`; profile Spring `cloud` phục vụ chung một origin. Giữ local mặc định 127.0.0.1; chỉ cloud nghe 0.0.0.0 và cổng PORT.
+- Chỉ GET các tệp giao diện được công khai; không nới `/api/**` thành permitAll. Swagger tắt ở cloud; health chỉ trả trạng thái.
+- DB_URL chỉ chứa host/database và tham số SSL; mật khẩu Neon/khóa JWT chỉ trong Environment của Render, không truyền Docker build args hoặc đưa vào Git. File render-secrets.txt nằm trong .runtime bị bỏ qua.
+- Không tự xóa/reset DB online. Seed demo chỉ với dữ liệu giả và DB mới; thay APP_DEMO_PASSWORD không đặt lại tài khoản đã seed. Kết nối trực tiếp cho Flyway/Neon trong đợt này.
+- Chạy scripts/build-deployment.ps1 để build frontend, test-backend trên DB tách biệt và package JAR. Ghi rõ chưa build Docker/chưa kết nối Neon/chưa deploy nếu thiếu bằng chứng. E2E có thể dùng E2E_BASE_URL để kiểm tra JAR chung origin.

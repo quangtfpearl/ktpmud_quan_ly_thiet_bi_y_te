@@ -8,6 +8,8 @@ Mỗi Story ghi giá trị người dùng, FR, UC và hai mã ca thử dự ki�
 
 ## US-01 Đăng nhập
 
+Tiến độ vận hành 19/10: có bản UI/API cùng JAR, 18 backend tests và 2 E2E được kiểm tra local theo [báo cáo đóng gói](testing/deployment-local.md). Chưa deploy thật; đây là phần hỗ trợ NFR-06 cho demo, không đóng các Story chưa có nghiệp vụ hoặc thay tiêu chí đã ghi.
+
 Là người dùng có tài khoản, tôi muốn đăng nhập để truy cập các chức năng được cấp. FR-01; UC-01; Sprint 2; ưu tiên Must.
 
 ```gherkin

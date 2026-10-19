@@ -18,6 +18,8 @@ Mỗi tên test trên nằm trong `BackendIntegrationTest.java`. NFR-04–NFR-06
 
 ### Bằng chứng frontend bổ sung
 
+**Đợt đóng gói online 19/10:** bổ sung Dockerfile, Maven `bundle-web`, Spring `cloud` và test `servesOnlyExplicitReadOnlyWebAssetsWithoutOpeningPrivateApi` cho NFR-01/NFR-06, liên quan US-01 và các API bảo vệ. Không thêm FR nghiệp vụ, không thay migration. Bằng chứng build/test và trạng thái chưa deploy ở [kiểm chứng local](testing/deployment-local.md).
+
 Giao diện đợt đầu được truy vết theo [bảng màn hình](10-frontend-demo.md). `frontend/tests/e2e/demo.spec.js` kiểm tra đăng nhập/đổi vai trò, thêm/sửa/tìm thiết bị, báo hỏng, xử lý và lịch sử (FR-01, FR-05/06, FR-08–FR-11; US-01/02, US-06/07, US-09–US-12); ca lỗi bổ sung kiểm tra thông báo đăng nhập sai, kết quả rỗng, lỗi máy chủ và phạm vi khoa. `frontend/tests/client.test.mjs` kiểm tra refresh đồng thời, lỗi refresh, 403, logout khi lỗi mạng và tránh khôi phục phiên đã thoát (NFR-01/02). Xem [kết quả thực tế](testing/frontend-dot-1.md); không suy ra coverage hoặc toàn bộ TC kế hoạch đã đạt. Backend/schema/OpenAPI không đổi trong lượt frontend.
 
 | BR | UR | FR | Story | Use Case | Module đề xuất | Bảng liên quan | Ca thử dự kiến | Trạng thái |

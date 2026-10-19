@@ -4,6 +4,8 @@ React 19.3.1 + TypeScript 7.0.2 + Vite 8.3.4. Phiên bản trực tiếp đượ
 
 ## Mở ngay trên máy hiện tại
 
+Đã bổ sung [cấu hình đóng gói chung frontend/backend cho Render](../docs/11-trien-khai-render-neon.md). Bản online không chạy Vite; giao diện build được đưa vào JAR Spring Boot, gọi API cùng origin. Chưa xác nhận đã deploy cloud.
+
 Truy cập [giao diện](http://127.0.0.1:5173). Nếu Codex đã bật nền thì không chạy thêm một bản trên cùng cổng.
 
 Đăng nhập bằng `admin`, `manager`, `staff` hoặc `technician`. Mật khẩu là giá trị `APP_DEMO_PASSWORD` trong file `.env.local` tại gốc dự án, giống Swagger. Không gửi file môi trường/token cho người khác hoặc đưa vào báo cáo.

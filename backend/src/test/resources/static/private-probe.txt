@@ -1,0 +1,1 @@
+Private path test fixture only. Never included in the application JAR.

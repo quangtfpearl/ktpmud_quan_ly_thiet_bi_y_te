@@ -14,6 +14,8 @@ Cập nhật ngày 18/10/2026: đã nhận thông tin trực tiếp từ ngườ
 
 ## Danh sách câu hỏi
 
+**Bổ sung 19/10:** người dùng đã push GitHub thành công, tạo Neon Free tại Singapore và lưu cấu hình Java; chưa tạo DB Render. Sau khi bàn hướng giữ web và mở rộng tiếp, người dùng yêu cầu tiếp tục các bước online. Lựa chọn triển khai là Render Web Service cho JAR chứa frontend và Neon PostgreSQL; chưa coi kết nối/deploy đã thành công. Thông tin secret do người dùng tự nhập trên Render.
+
 | Mã | Cần biết gì | Bên cần trả lời | Ảnh hưởng / thời điểm cần có |
 |---|---|---|---|
 | Q-01 | Đã biết nhóm 3 người, phân công báo cáo/BE/FE và chưa biết code. Còn thiếu tên/MSV và số giờ mỗi người | Nhóm | Phân công theo vai trò đã có; chưa giả tên/đóng góp hoặc năng lực review mã |
@@ -30,7 +32,7 @@ Cập nhật ngày 18/10/2026: đã nhận thông tin trực tiếp từ ngườ
 | Q-12 | Tiền tệ, cách nhập/làm tròn, giá trị hiện tại thủ công hay khấu hao? Serial có duy nhất? Có được đổi mã thiết bị? | Đại diện nghiệp vụ + nhóm | Ràng buộc trường và phạm vi tính năng tài chính |
 | Q-13 | Ai đại diện Customer/End-user? Đơn vị/case khảo sát nào? Có biên bản As-Is hoặc yêu cầu từ người thật không? | Nhóm + giảng viên | Charter/As-Is/Gap Analysis; không bịa quy trình hoặc số tổn thất |
 | Q-14 | Đã biết báo cáo Word. Còn mẫu trình bày, mục lục, mẫu RTM, định dạng nguồn/ảnh sơ đồ và vị trí OpenAPI | Nhóm + giảng viên | Đóng gói Word đúng mẫu; không coi Markdown đã là bản nộp |
-| Q-15 | Demo local hay máy chủ? Có Internet, HTTPS, tên miền, sao lưu? Chính sách dùng dữ liệu giả/ẩn danh? | Nhóm + giảng viên/đơn vị | Triển khai, test, bảo mật, NFR và hướng dẫn |
+| Q-15 | Đã yêu cầu có link online; hướng Render + Neon đã được tiến hành. Còn kết quả kết nối/deploy, kế hoạch sao lưu và yêu cầu vận hành/HTTPS ngoài demo | Nhóm + giảng viên/đơn vị | Không hỏi lại có đưa online không; chưa nhận định bản cloud đã hoạt động hoặc phù hợp dữ liệu thật |
 | Q-16 | Với phạm vi đầy đủ: ai duyệt mua sắm/điều chuyển/thanh lý, cách đóng/mở đợt kiểm kê, chu kỳ bảo trì và mô hình nhập–xuất–tồn/chống giao dịch trùng? | Đại diện nghiệp vụ + nhóm | Hoàn thiện FR-12–FR-28 và các thiếu sót D-09–D-11; phạm vi đã chọn nhưng quy tắc chưa có trong nguồn |
 
 ## Sổ quyết định hiện tại
@@ -51,6 +53,7 @@ Cập nhật ngày 18/10/2026: đã nhận thông tin trực tiếp từ ngườ
 | DEC-12 | Bắt đầu triển khai backend | Người dùng yêu cầu trực tiếp ngày 18/10; thay phạm vi chỉ tài liệu trước đây | “hãy bắt đầu code back-end” |
 | DEC-13 | Các mặc định IMPL-01–IMPL-12 cho bản chạy thử | Lựa chọn triển khai được ghi rõ; nghiệp vụ thực tế chưa được xác nhận | docs/09-backend-dot-1.md, test report và mã nguồn |
 | DEC-14 | Triển khai frontend demo trên backend hiện có; agent chọn React/TypeScript/Vite, giữ khả năng thêm phân hệ | Người dùng yêu cầu làm giao diện; FE-01–FE-07 là lựa chọn triển khai, không suy ra đã duyệt nghiệp vụ hoặc xong đủ 7 phân hệ | Lời người dùng sau khi thử Swagger; docs/10-frontend-demo.md |
+| DEC-15 | Chuẩn bị demo online trên Render, PostgreSQL Neon; đóng gói frontend cùng backend thành một JAR | Người dùng yêu cầu tiếp tục ngày 19/10; đang kiểm tra local, chưa xác nhận deploy. Không tự thêm Gateway hoặc CI | Log GitHub, ảnh Neon và docs/11-trien-khai-render-neon.md |
 
 ## Mẫu ghi câu trả lời
 

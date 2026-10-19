@@ -14,6 +14,8 @@ Nhóm có 3 người: một người tổng hợp báo cáo, người dùng ph�
 
 ## Đọc theo thứ tự
 
+**Cập nhật 19/10:** Git đã được khởi tạo, commit đầu đã push lên GitHub; người dùng đã tạo Neon và lưu cấu hình Java. Đang chuẩn bị triển khai Render với JAR chứa frontend, chưa xác nhận link online. Xem [hướng dẫn Render và Neon](11-trien-khai-render-neon.md), [kiểm chứng bản đóng gói](testing/deployment-local.md) và [báo cáo tiến độ Word đã tạo](reports/bao-cao-tien-do-2026-10-19.docx). Các ghi chú chưa có Git/Word trong lịch sử bên dưới phản ánh thời điểm trước cập nhật này; CI chưa có.
+
 | Tài liệu | Nội dung |
 |---|---|
 | [01-yeu-cau-va-san-pham-ban-giao.md](01-yeu-cau-va-san-pham-ban-giao.md) | Yêu cầu từ tài liệu môn học, sản phẩm phải chuẩn bị và checklist |
@@ -30,6 +32,7 @@ Nhóm có 3 người: một người tổng hợp báo cáo, người dùng ph�
 | [09-backend-dot-1.md](09-backend-dot-1.md) | Các mặc định triển khai và phần backend đã tạo |
 | [testing/backend-dot-1.md](testing/backend-dot-1.md) | Môi trường, kết quả và giới hạn kiểm thử backend |
 | [10-frontend-demo.md](10-frontend-demo.md) | Phạm vi, công nghệ và cách mở rộng giao diện demo |
+| [11-trien-khai-render-neon.md](11-trien-khai-render-neon.md) | Đóng gói và từng bước triển khai lên Render với DB Neon |
 | [testing/frontend-dot-1.md](testing/frontend-dot-1.md) | Build, client test và kiểm thử trình duyệt |
 | [../AGENTS.md](../AGENTS.md) | Quy ước cho Codex khi làm việc trong dự án |
 

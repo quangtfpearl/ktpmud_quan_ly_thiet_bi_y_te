@@ -46,6 +46,8 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(requests -> requests
                 .requestMatchers(HttpMethod.OPTIONS,"/**").permitAll()
+                // Only the built UI is public. Every business API still requires a valid session.
+                .requestMatchers(HttpMethod.GET,"/","/index.html","/favicon.svg","/assets/**").permitAll()
                 .requestMatchers("/api/v1/auth/login","/api/v1/auth/refresh","/actuator/health","/v3/api-docs/**","/v3/api-docs.yaml","/swagger-ui/**","/swagger-ui.html","/error").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(errors -> errors.authenticationEntryPoint((request,response,error) -> {

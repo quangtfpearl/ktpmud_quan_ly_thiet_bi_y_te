@@ -4,6 +4,7 @@ Dự án đồ án môn học. Phạm vi đích: 7 phân hệ theo hai tài li�
 
 - [Bắt đầu với backend và thử API](backend/README.md).
 - [Mở giao diện và chạy demo](frontend/README.md).
+- [Đưa ứng dụng lên Render và Neon](docs/11-trien-khai-render-neon.md).
 - [Mục lục tài liệu dự án](docs/README.md).
 - [Phân công và mốc nộp báo cáo Word](docs/08-ke-hoach-nop-bao-cao-va-demo.md).
 - [Mặc định triển khai backend](docs/09-backend-dot-1.md).

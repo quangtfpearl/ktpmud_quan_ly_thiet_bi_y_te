@@ -212,6 +212,15 @@ class BackendIntegrationTest {
         Map malicious=http.exchange("/api/v1/equipments?q={q}",HttpMethod.GET,new HttpEntity<>(headers),Map.class,"' OR 1=1 --").getBody();
         assertThat((List)malicious.get("items")).isEmpty();
     }
+    @Test void servesOnlyExplicitReadOnlyWebAssetsWithoutOpeningPrivateApi() {
+        var asset=http.getForEntity("/assets/security-probe.txt",String.class);
+        assertThat(asset.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(asset.getBody()).contains("Public UI asset test fixture");
+        assertThat(http.getForEntity("/private-probe.txt",String.class).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(http.getForEntity("/.env.local",String.class).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(call(HttpMethod.GET,"/api/v1/equipments",null,null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(call(HttpMethod.POST,"/assets/security-probe.txt",Map.of(),null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
     @Test void concurrentRefreshSerializesRotationWithoutDeadlock() throws Exception {
         String refresh=(String)login("admin").get("refreshToken");
         try(var executor=Executors.newFixedThreadPool(2)) {

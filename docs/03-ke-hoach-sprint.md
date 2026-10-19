@@ -8,6 +8,8 @@ Roadmap 9 tuần bên dưới là **phương án tham chiếu ban đầu đã b�
 
 ## Quy trình đề xuất
 
+**Triển khai online 19/10:** GitHub đã có mã; Neon đã tạo, chưa nối ứng dụng. Đã chuẩn bị Dockerfile/profile cloud và kiểm tra JAR local; cần người dùng push các file mới rồi cấu hình Render/Neon theo [hướng dẫn](11-trien-khai-render-neon.md). T01-10 Gateway/CI vẫn chưa hoàn tất. [Bằng chứng local](testing/deployment-local.md) không thay kiểm thử link online.
+
 **Tiến độ bổ sung:** frontend demo đã có cho đăng nhập, thiết bị và sửa chữa; T02/T03 có thêm bằng chứng UI/E2E ở [frontend](10-frontend-demo.md) và [kiểm thử](testing/frontend-dot-1.md). Phần giao diện quản trị/các phân hệ sau, tài liệu Word và T01-10 vẫn còn; không đánh dấu trọn Sprint hoàn tất.
 
 Dùng Scrum với Sprint 2 tuần sau một tuần chuẩn bị. Lý do: phạm vi đồ án và quy tắc nghiệp vụ còn phải làm rõ; mỗi Sprint tạo phần có thể kiểm tra và điều chỉnh. Dùng board `Todo → In progress → Review → Done`, gắn mã việc và người phụ trách; hạn chế mỗi người một việc triển khai chính đang làm.

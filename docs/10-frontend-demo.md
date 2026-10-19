@@ -4,6 +4,8 @@ Người dùng yêu cầu làm frontend cho luồng backend đã thử thành c�
 
 ## Lựa chọn triển khai
 
+**Bổ sung 19/10:** có Dockerfile và Maven profile `bundle-web` để phục vụ tệp build từ Spring Boot trên cùng origin. Vite proxy vẫn chỉ dùng local. Xem [triển khai Render và Neon](11-trien-khai-render-neon.md); bản cấu hình này chưa đồng nghĩa ứng dụng online đã chạy.
+
 | Mã | Lựa chọn | Giới hạn |
 |---|---|---|
 | FE-01 | React 19.3.1, TypeScript 7.0.2, Vite 8.3.4; pnpm lockfile | Agent lựa chọn để thực hiện yêu cầu giao diện, không phải công nghệ do giảng viên chỉ định. Phiên bản lấy từ npm registry chính thức và đối chiếu tài liệu ngày triển khai |

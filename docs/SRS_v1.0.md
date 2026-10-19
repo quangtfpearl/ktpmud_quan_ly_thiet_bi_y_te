@@ -6,6 +6,8 @@ Sau yêu cầu bắt đầu backend ngày 18/10, FR-01–FR-11 có bản triển
 
 ## 1 Giới thiệu
 
+**Cập nhật đóng gói 19/10:** bổ sung khả năng phục vụ web/API cùng JAR và profile cloud cho NFR-06; các API vẫn chịu NFR-01/02. Không thêm FR nghiệp vụ hoặc tự thay đổi yêu cầu Gateway. Render + Neon đang ở bước chuẩn bị, chưa nghiệm thu online; xem [hướng dẫn](11-trien-khai-render-neon.md) và [kiểm chứng local](testing/deployment-local.md).
+
 **Cập nhật giao diện demo:** đã triển khai các màn hình cho FR-01, FR-05/06, FR-08–FR-11 theo [FE-01–FE-07](10-frontend-demo.md). React/TypeScript là lựa chọn thực thi của agent theo yêu cầu làm frontend, chưa phải ràng buộc từ giảng viên. Dùng lại các IMPL hiện tại; chưa mở rộng quy tắc nghiệp vụ hay coi các FR khác đã hoàn thành. Xem truy vết màn hình và bằng chứng tại tài liệu FE/RTM.
 
 ### 1.1 Mục đích và phạm vi

@@ -4,6 +4,8 @@
 
 ## Mở và chạy trên máy Windows hiện tại
 
+Để chuẩn bị online: [hướng dẫn Render và Neon](../docs/11-trien-khai-render-neon.md). `scripts/build-deployment.ps1` tạo JAR chứa giao diện qua Maven profile `bundle-web`; Docker dùng Spring profile `cloud` để nghe cổng Render và tắt Swagger. Cách chạy local bên dưới vẫn giữ nguyên.
+
 Mở PowerShell tại thư mục `ktpmud`. Các công cụ đã tải vào `.tools/` của dự án, không cần cài Java/Maven toàn hệ thống cho cách chạy này.
 
 ```powershell

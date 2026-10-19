@@ -10,6 +10,8 @@ Cập nhật 18/10: phạm vi đích đã được người dùng chọn đủ 7
 
 ## Phương án chính
 
+**Triển khai demo online 19/10:** [Dockerfile](../../Dockerfile) build frontend rồi đưa vào JAR Spring Boot qua Maven `bundle-web`. Trình duyệt gọi UI và API trên cùng Render Web Service; JDBC tới Neon. Chỉ thêm cấu hình `cloud`, không thay quyền/luồng nghiệp vụ hoặc migration. [Hướng dẫn](../11-trien-khai-render-neon.md) phân biệt kiểm chứng local và deploy thật; proxy Vite chỉ dùng phát triển, không chạy trên cloud. Đây không phải API Gateway riêng.
+
 Spring Boot + PostgreSQL với backend tổ chức theo module nghiệp vụ trong một ứng dụng. Nếu nhóm có đủ năng lực frontend, dùng React cho giao diện. Backend một ứng dụng giúp xử lý nhất quán thiết bị–yêu cầu–phiếu sửa chữa và giảm số dịch vụ phải vận hành trong đồ án. Đây là nhận định thiết kế cho phạm vi đề xuất, không phải yêu cầu từ tài liệu môn học.
 
 Các module đích dự kiến: `identity`, `organization`, `catalog`, `equipment`, `maintenance`, `repair`, `asset`, `supply`; module dùng một PostgreSQL và được phân trách nhiệm rõ. `asset` bao gồm dự án/mua sắm/kiểm kê/thanh lý, điều chuyển thuộc `equipment`; `maintenance` gồm bảo hành/bảo trì/kiểm định. Trong mỗi module phân tách HTTP/controller, DTO/validation, service nghiệp vụ và repository/entity. Giao diện gọi API qua hợp đồng OpenAPI, không dùng entity DB làm response hoặc tự quyết định quyền/trạng thái thay backend.
