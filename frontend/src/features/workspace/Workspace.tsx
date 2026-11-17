@@ -3,7 +3,7 @@ import { api, query } from '../../lib/api';
 import type { Page, User } from '../../lib/types';
 import { Empty, ErrorNotice, Icon, Loading, Modal, Pagination } from '../../components/UI';
 import { date, money } from '../../lib/format';
-import { accounts, allocationFields, assets, care, catalogs, departments, equipmentStates, executionFields, labels, receiptFields, roles, sessions, stock, type Column, type Field, type Resource, type Row } from './schema';
+import { accounts, allocationFields, assets, care, catalogs, departments, equipmentStates, executionFields, labels, receiptFields, roles, sessions, stock, supplyCatalog, type Column, type Field, type Resource, type Row } from './schema';
 
 type Options = Record<string, Row[]>;
 type Command = { title:string; path:string; method?:string; fields:Field[]; initial?:Row; equipmentVersion?:boolean };
@@ -21,7 +21,7 @@ export function EntitySelect({field,value,onChange,disabled=false}:{field:Field;
   }).catch(e=>{if(live)setError(e);});},250);return()=>{live=false;window.clearTimeout(timer);};},[term,field.type,value]);
  return <div className="entity-select"><label>{field.label}{field.required?' *':''}<input aria-label={`Tìm ${field.label.toLowerCase()}`} value={term} onChange={e=>setTerm(e.target.value)} placeholder="Nhập tên hoặc mã để tìm…" disabled={disabled}/><select aria-label={field.label} required={field.required} disabled={disabled} value={String(value??'')} onChange={e=>{const v=e.target.value;onChange(v?Number(v):null,options.find(r=>r.id===Number(v)));}}><option value="">Chọn {field.label.toLowerCase()}</option>{options.map(r=><option key={r.id} value={r.id}>{r.code?`${r.code} · `:''}{r.title||r.displayName||r.name}</option>)}</select></label><ErrorNotice error={error}/><small>Tìm kiếm trong dữ liệu được cấp quyền, hiển thị tối đa 50 kết quả.</small></div>;
 }
-export function CommandForm({command,onClose,onSaved}:{command:Command;onClose:()=>void;onSaved:()=>void}){
+export function CommandForm({command,onClose,onSaved,onAddSupply}:{command:Command;onClose:()=>void;onSaved:()=>void;onAddSupply?:()=>void}){
  const {options:base,error:optionError}=useOptions(command.fields.some(f=>f.source&&f.source!=='roles'&&f.source!=='permissions'));const [extra,setExtra]=useState<Options>({});
  const [values,setValues]=useState<Row>(()=>({...Object.fromEntries(command.fields.map(f=>[f.key,f.type==='date'?today():f.type==='boolean'?true:f.multiple?[]:''])),...command.initial}));
  const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>();
@@ -41,6 +41,22 @@ export function CommandForm({command,onClose,onSaved}:{command:Command;onClose:(
   }catch(e){setError(e);setBusy(false);}
  }
  const waiting=!!optionError||!base.departments||!!special.split(',').filter(Boolean).find(s=>!extra[s]);
+ const missingSupplies = !waiting
+   && command.fields.some(field => field.source === 'supplyCategories')
+   && !options.supplyCategories?.length;
+ if (missingSupplies) {
+   return <Modal title={command.title} onClose={onClose} wide>
+     <div className="modal-body">
+       <Empty title="Chưa có vật tư trong danh mục" detail={onAddSupply
+         ? 'Thêm mã và tên vật tư, sau đó nhập kho trước khi cấp phát.'
+         : 'Liên hệ người quản lý danh mục để thêm vật tư cần dùng.'}/>
+     </div>
+     <div className="modal-actions">
+       <button type="button" className="button secondary" onClick={onClose}>Hủy</button>
+       {onAddSupply && <button type="button" className="button primary" onClick={onAddSupply}>Thêm vật tư</button>}
+     </div>
+   </Modal>;
+ }
  return <Modal title={command.title} subtitle="Các trường có dấu * là bắt buộc." onClose={()=>{if(!busy)onClose();}} wide><form onSubmit={submit}><div className="modal-body"><ErrorNotice error={error||optionError}/>{waiting&&!optionError&&<Loading/>}<fieldset disabled={busy||waiting} className="command-fields"><div className="form-grid">{command.fields.map(f=>{
    const value=values[f.key]??'',readOnly=!!command.initial?.id&&(f.key==='equipmentId'||command.path.startsWith('/administration/roles/')&&f.key==='name');
    if(f.type==='equipment'||f.type==='people')return <EntitySelect key={f.key} field={f} value={value} disabled={readOnly} onChange={(v,r)=>change(f.key,v,r)}/>;
@@ -87,7 +103,16 @@ export function ResourcePage({resource:s,user,notify}:{resource:Resource;user:Us
  const [data,setData]=useState<Page<Row>>(),[error,setError]=useState<unknown>(),[command,setCommand]=useState<Command>(),[detail,setDetail]=useState<Row>(),[inventory,setInventory]=useState<Row>(),[members,setMembers]=useState<Row>();
  useEffect(()=>{let live=true;setData(undefined);setError(undefined);api<Page<Row>|Row[]>(s.path+query({page,size:20,q:q||undefined,equipmentId:equipment?Number(equipment):undefined})).then(r=>{if(live)setData(Array.isArray(r)?{items:r,page:0,size:r.length,totalItems:r.length,totalPages:r.length?1:0}:r);}).catch(e=>{if(live)setError(e);});return()=>{live=false;};},[s.path,page,revision,q,equipment]);
  const reload=()=>refresh(n=>n+1),saved=()=>{setCommand(undefined);reload();notify('Đã lưu dữ liệu.');};
- function create(){setCommand({title:`Thêm ${s.label.toLowerCase()}`,path:s.createPath||s.path,fields:s.fields||[],equipmentVersion:['transfers','liquidations'].includes(s.key)});}
+ function create(resource = s){
+   setCommand({
+     title: `Thêm ${resource.label.toLowerCase()}`,
+     path: resource.createPath || resource.path,
+     fields: resource.fields || [],
+     equipmentVersion: ['transfers', 'liquidations'].includes(resource.key),
+   });
+ }
+ const isStockBalance = s.key === 'balances';
+ const canAddSupply = isStockBalance && has(user, supplyCatalog.permission);
  const action=(r:Row)=>{
   const buttons=[<button className="text-button" key="detail" onClick={()=>setDetail(r)}>Chi tiết</button>];
   if(s.editable&&has(user,s.permission)&&!(s.key==='roles'&&r.name==='ADMIN'))buttons.push(<button className="text-button" key="edit" onClick={()=>setCommand({title:`Sửa ${s.label.toLowerCase()}`,path:`${s.path}/${r.id}`,method:'PUT',fields:s.fields!,initial:{...r,...(r.permissions?{permissionIds:r.permissions.map((p:Row)=>p.id)}:{})}})}>Chỉnh sửa</button>);
@@ -112,13 +137,23 @@ export function ResourcePage({resource:s,user,notify}:{resource:Resource;user:Us
  };
  // Commands with no form fields still carry their explicit state change.
  const actualCommand=command&&command.path.endsWith('/active')?{...command,fields:[{key:'active',label:'Cho phép đăng nhập',type:'boolean' as const,required:true}],initial:{...command.initial,active:!command.initial?.isActive}}:command;
- return <><div className="page-title"><div><h1>{s.label}</h1><p>{s.key==='due'?'Các mốc quá hạn hoặc đến hạn trong 30 ngày, tối đa 100 mốc gần nhất.':s.key==='balances'?'Số dư tính từ nhập kho và cấp phát. Không sửa trực tiếp số dư.':'Dữ liệu và thao tác theo quyền của tài khoản.'}</p></div><div className="workspace-actions">{s.fields&&has(user,s.permission)&&<button className="button primary" onClick={create}><Icon name="plus"/>Thêm mới</button>}{s.key==='balances'&&has(user,'STOCK_MANAGE')&&<><button className="button primary" onClick={()=>setCommand({title:'Nhập kho vật tư',path:'/stock/receipt',fields:receiptFields})}>Nhập kho</button><button className="button secondary" onClick={()=>setCommand({title:'Cấp phát vật tư',path:'/stock/allocate',fields:allocationFields})}>Cấp phát vật tư</button></>}</div></div>
+ return <><div className="page-title">
+  <div><h1>{s.label}</h1><p>{s.key==='due'?'Các mốc quá hạn hoặc đến hạn trong 30 ngày, tối đa 100 mốc gần nhất.':isStockBalance?'Số dư tính từ nhập kho và cấp phát. Không sửa trực tiếp số dư.':'Dữ liệu và thao tác theo quyền của tài khoản.'}</p></div>
+  <div className="workspace-actions">
+    {s.fields&&has(user,s.permission)&&<button className="button primary" onClick={()=>create()}><Icon name="plus"/>Thêm mới</button>}
+    {canAddSupply && <button className="button secondary" onClick={()=>create(supplyCatalog)}><Icon name="plus"/>Thêm vật tư</button>}
+    {isStockBalance&&has(user,'STOCK_MANAGE')&&<>
+      <button className="button primary" onClick={()=>setCommand({title:'Nhập kho vật tư',path:'/stock/receipt',fields:receiptFields})}>Nhập kho</button>
+      <button className="button secondary" onClick={()=>setCommand({title:'Cấp phát vật tư',path:'/stock/allocate',fields:allocationFields})}>Cấp phát vật tư</button>
+    </>}
+  </div>
+ </div>
   <section className="panel"><div className="panel-heading"><h2>Danh sách {data&&<span className="count">{data.totalItems}</span>}</h2><button className="button secondary compact" onClick={reload}>Tải lại</button></div>
    {s.search&&<form className="filters" onSubmit={e=>{e.preventDefault();setQ(term);setPage(0);}}><input aria-label="Tìm trong danh sách" placeholder="Tìm theo mã hoặc tên…" value={term} onChange={e=>setTerm(e.target.value)}/><button className="button secondary">Tìm</button></form>}
    {s.equipmentFilter&&<div className="workspace-equipment-filter"><EntitySelect field={{key:'equipmentId',label:'Lọc theo thiết bị',type:'equipment'}} value={equipment} onChange={v=>{setEquipment(v);setPage(0);}}/></div>}
    <div className="panel-notice"><ErrorNotice error={error||optionsError}/></div>{!data&&!error?<Loading/>:!data?.items.length?<Empty/>:<Table rows={data.items} columns={s.columns} options={options} actions={s.key==='due'?undefined:action}/>}
    {data&&!s.array&&<Pagination page={page} pages={data.totalPages} total={data.totalItems} onPage={setPage}/>}</section>
-  {actualCommand&&<CommandForm command={actualCommand} onClose={()=>setCommand(undefined)} onSaved={()=>{if(s.key==='sessions'&&actualCommand.initial?.currentSession)window.dispatchEvent(new Event('session-expired'));saved();}}/>}
+  {actualCommand&&<CommandForm key={actualCommand.path} command={actualCommand} onClose={()=>setCommand(undefined)} onAddSupply={canAddSupply ? ()=>create(supplyCatalog) : undefined} onSaved={()=>{if(s.key==='sessions'&&actualCommand.initial?.currentSession)window.dispatchEvent(new Event('session-expired'));saved();}}/>}
   {detail&&<Detail resource={s} row={detail} options={options} onClose={()=>setDetail(undefined)}/>}
   {inventory&&<Inventory row={inventory} onClose={()=>{setInventory(undefined);reload();}} onChanged={reload}/>}
   {members&&<Members row={members} onClose={()=>setMembers(undefined)} onChanged={reload}/>}

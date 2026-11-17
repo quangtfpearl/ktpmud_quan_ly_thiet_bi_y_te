@@ -23,13 +23,21 @@ export const assets:Resource[]=[
  {key:'liquidations',label:'Thanh lý',path:'/assets/liquidations',permission:'ASSET_MANAGE',columns:[['equipmentCode','Thiết bị'],['liquidationDate','Ngày thanh lý'],['reason','Lý do'],['recoveredAmount','Thu hồi'],['status','Trạng thái']],fields:[eq,d('liquidationDate','Ngày thanh lý'),t('reason','Lý do thanh lý',true),money('recoveredAmount','Giá trị thu hồi (VNĐ)')]},
 ];
 const code=t('code','Mã',true,50), name=t('name','Tên',true), description=t('description','Mô tả');
+export const supplyCatalog: Resource = {
+  key: 'supply-categories',
+  label: 'Vật tư / phụ tùng',
+  path: '/administration/catalogs/supply-categories',
+  fields: [code, name, sel('unitId', 'Đơn vị tính', 'units')],
+  columns: [['code', 'Mã'], ['name', 'Vật tư / phụ tùng'], ['unitId', 'Đơn vị']],
+  permission: 'CATALOG_MANAGE',
+};
 export const catalogs:Resource[]=[
  {key:'categories',label:'Nhóm thiết bị',path:'/administration/catalogs/categories',fields:[code,name,description],columns:[['code','Mã'],['name','Nhóm thiết bị'],['description','Mô tả']]},
  {key:'device-types',label:'Chủng loại',path:'/administration/catalogs/device-types',fields:[code,name,sel('categoryId','Nhóm thiết bị','categories',true),description],columns:[['code','Mã'],['name','Chủng loại'],['categoryId','Nhóm']]},
  {key:'units',label:'Đơn vị tính',path:'/administration/catalogs/units',fields:[name,description],columns:[['name','Đơn vị'],['description','Mô tả']]},
  {key:'providers',label:'Nhà cung cấp',path:'/administration/catalogs/providers',fields:[code,name,t('taxCode','Mã số thuế',false,50),t('contactName','Người liên hệ'),t('phone','Điện thoại',false,20),{key:'email',label:'Email',type:'email'},t('address','Địa chỉ'),{key:'isActive',label:'Đang hoạt động',type:'boolean',required:true}],columns:[['code','Mã'],['name','Nhà cung cấp'],['phone','Điện thoại'],['isActive','Hoạt động']]},
  {key:'projects',label:'Dự án / gói thầu',path:'/administration/catalogs/projects',fields:[code,name,t('decisionNumber','Số quyết định'),t('procurementMethod','Hình thức mua sắm'),d('startDate','Ngày bắt đầu',false),d('endDate','Ngày kết thúc',false),{key:'status',label:'Trạng thái',type:'select',options:[['DANG_THUC_HIEN','Đang thực hiện'],['HOAN_THANH','Hoàn thành'],['TAM_DUNG','Tạm dừng']]}],columns:[['code','Mã'],['name','Dự án / gói thầu'],['startDate','Bắt đầu'],['status','Trạng thái']]},
- {key:'supply-categories',label:'Vật tư / phụ tùng',path:'/administration/catalogs/supply-categories',fields:[code,name,sel('unitId','Đơn vị tính','units')],columns:[['code','Mã'],['name','Vật tư / phụ tùng'],['unitId','Đơn vị']]},
+ supplyCatalog,
 ].map(s=>({...s,permission:'CATALOG_MANAGE',editable:true,search:true} as Resource));
 export const stock:Resource[]=[
  {key:'balances',label:'Tồn kho',path:'/stock/balances',columns:[['code','Mã vật tư'],['name','Vật tư'],['quantityInStock','Tồn hiện tại'],['minRequiredQuantity','Tồn tối thiểu'],['lowStock','Cần bổ sung']]},

@@ -18,9 +18,25 @@ async function setup(request){
 }
 test('catalog, stock receipt/allocation, technical records and inventory execute through the UI',async({page,request})=>{
  test.setTimeout(180000);const {dep,eq}=await setup(request),errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
- await page.getByRole('link',{name:'Danh mục',exact:true}).click();await page.getByRole('button',{name:'Vật tư / phụ tùng',exact:true}).click();await page.getByRole('button',{name:'Thêm mới',exact:true}).click();
+ await expect(page.getByText('Môi trường đồ án',{exact:true})).toHaveCount(0);
+ const catalogRoute='**/api/v1/catalogs';
+ const emptySupplyCatalog=async route=>{
+  const response=await route.fetch();
+  const data=await response.json();
+  await route.fulfill({response,json:{...data,supplyCategories:[]}});
+ };
+ await page.route(catalogRoute,emptySupplyCatalog);
+ await page.getByRole('link',{name:'Kho vật tư',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Thêm vật tư',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Cấp phát vật tư',exact:true}).click();
+ await expect(page.getByRole('dialog').getByRole('heading',{name:'Chưa có vật tư trong danh mục'})).toBeVisible();
+ await page.getByRole('dialog').getByRole('button',{name:'Hủy',exact:true}).click();
+ await page.getByRole('button',{name:'Nhập kho',exact:true}).click();
+ await expect(page.getByRole('dialog').getByRole('heading',{name:'Chưa có vật tư trong danh mục'})).toBeVisible();
+ await page.unroute(catalogRoute,emptySupplyCatalog);
+ await page.getByRole('dialog').getByRole('button',{name:'Thêm vật tư',exact:true}).click();
  let dialog=page.getByRole('dialog');const material=stamp();await dialog.getByLabel('Mã',{exact:false}).fill(material);await dialog.getByLabel('Tên',{exact:false}).fill(material);await save(page);await expect(dialog).toHaveCount(0);
- await page.getByRole('link',{name:'Kho vật tư',exact:true}).click();await page.getByRole('button',{name:'Nhập kho',exact:true}).click();dialog=page.getByRole('dialog');await dialog.getByRole('combobox',{name:'Vật tư',exact:false}).selectOption({label:`${material} · ${material}`});await dialog.getByLabel('Số lượng').fill('10');await dialog.getByLabel('Chứng từ / lý do nhập').fill('Nhập vật tư kiểm thử');await save(page);await expect(dialog).toHaveCount(0);
+ await page.getByRole('button',{name:'Nhập kho',exact:true}).click();dialog=page.getByRole('dialog');await dialog.getByRole('combobox',{name:'Vật tư',exact:false}).selectOption({label:`${material} · ${material}`});await dialog.getByLabel('Số lượng').fill('10');await dialog.getByLabel('Chứng từ / lý do nhập').fill('Nhập vật tư kiểm thử');await save(page);await expect(dialog).toHaveCount(0);
  await page.getByRole('button',{name:'Cấp phát vật tư',exact:true}).click();dialog=page.getByRole('dialog');await dialog.getByRole('combobox',{name:'Vật tư',exact:false}).selectOption({label:`${material} · ${material}`});await dialog.getByLabel('Số lượng').fill('3');await dialog.getByRole('combobox',{name:/Khoa nhận/}).selectOption(String(dep.id));await dialog.getByLabel('Chứng từ / lý do cấp phát').fill('Cấp cho khoa kiểm thử');await save(page);await expect(dialog).toHaveCount(0);
  await expect(page.getByRole('row').filter({hasText:material})).toContainText('7');await page.screenshot({path:'../.runtime/workspace-e2e-stock.png',fullPage:true});
  await page.getByRole('link',{name:'Bảo hành / bảo trì',exact:true}).click();await page.getByRole('button',{name:'Kế hoạch bảo trì',exact:true}).click();await page.getByRole('button',{name:'Thêm mới',exact:true}).click();dialog=page.getByRole('dialog');await dialog.getByRole('textbox',{name:'Tìm thiết bị',exact:true}).fill(eq.code);await dialog.getByRole('combobox',{name:'Thiết bị',exact:true}).selectOption(String(eq.id));await dialog.getByLabel('Công việc bảo trì').fill(`Bảo trì ${eq.code}`);await dialog.getByLabel('Chu kỳ').fill('6');await save(page);await expect(dialog).toHaveCount(0);
