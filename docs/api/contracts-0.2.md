@@ -1,0 +1,103 @@
+# Lệnh nghiệp vụ bổ sung 0.2
+
+Base URL `/api/v1`; JSON camelCase, ngày `YYYY-MM-DD`, thời điểm ISO 8601. Bearer vẫn qua header, không qua cookie. `openapi.yaml` được xuất từ ứng dụng, các request linh hoạt theo `kind` dùng schema Map; các ví dụ dưới giúp đọc đúng trường được service nhận. Bỏ trường tùy chọn hoặc gửi null, không dùng ID=0.
+
+ID trong ví dụ chỉ minh họa: lấy ID thực tế từ API danh mục/khoa/thiết bị, không mặc định dùng seed. Version luôn lấy từ bản ghi vừa đọc; số 0 chỉ minh họa bản ghi mới. Actor do server xác định, không truyền `requestedByUserId`, `performedByUserId` hoặc `decidedByUserId`.
+
+## Bảo hành, bảo trì, kiểm định
+
+`GET /care/{warranties|maintenances|inspections}`: `page`, `size` và `equipmentId` tùy chọn. `POST` tạo; `PUT /{id}` cho bảo hành/kế hoạch, kèm version và equipmentId đang có; không đổi thiết bị của hồ sơ. Kiểm định chỉ ghi nối tiếp.
+
+```json
+{"equipmentId":1,"providerId":2,"startDate":"2026-11-01","endDate":"2027-11-01","warrantyTerms":"Bảo hành theo hồ sơ nhà cung cấp"}
+```
+
+```json
+{"equipmentId":1,"title":"Kiểm tra định kỳ","startDate":"2026-11-01","frequencyMonths":6,"providerId":2}
+```
+
+`POST /care/maintenances/{id}/logs`:
+
+```json
+{"version":0,"performedDate":"2026-11-01","resultStatus":"DAT","notes":"Đã kiểm tra và ghi kết quả"}
+```
+
+`GET /care/maintenance-logs` phân trang, có thể lọc equipmentId. `POST /care/inspections`:
+
+```json
+{"equipmentId":1,"inspectionDate":"2026-11-01","nextInspectionDate":"2027-11-01","inspectionBody":"Đơn vị demo","certificateNumber":"DEMO-001","result":"DAT"}
+```
+
+Kết quả `DAT|KHONG_DAT`. `GET /care/due` trả tối đa 100 mốc có ngày đến hạn không sau 30 ngày nữa, gồm cả quá hạn. Danh sách vẫn tuân thủ phạm vi thiết bị.
+
+## Phiếu tài sản
+
+`GET /assets/{procurements|transfers|liquidations|inventories}` phân trang; `GET /{kind}/{id}` chi tiết. `POST /assets/procurements`:
+
+```json
+{"departmentId":1,"title":"Đề xuất thiết bị demo","estimatedCost":1000000}
+```
+
+`POST /assets/transfers` (equipmentVersion lấy từ hồ sơ thiết bị):
+
+```json
+{"equipmentId":1,"equipmentVersion":0,"toDepartmentId":2,"transferDate":"2026-11-01","reason":"Điều chuyển theo phân công demo"}
+```
+
+`POST /assets/liquidations`:
+
+```json
+{"equipmentId":1,"equipmentVersion":0,"liquidationDate":"2026-11-01","reason":"Kết thúc sử dụng demo","recoveredAmount":100000}
+```
+
+`POST /assets/{kind}/{id}/{approve|reject|cancel}` cho ba loại phiếu trên:
+
+```json
+{"version":0,"note":"Nội dung quyết định"}
+```
+
+Từ chối/hủy bắt buộc note. Admin ngoại lệ demo có thể duyệt phiếu của mình; manager cần người khác duyệt. `GET /assets/{kind}/{id}/events` trả lịch sử trong phạm vi có quyền đọc phiếu. Quy tắc trạng thái và tác động xem IMPL-14–17.
+
+## Kiểm kê
+
+`POST /assets/inventories`:
+
+```json
+{"title":"Kiểm kê khoa demo","departmentId":1,"startDate":"2026-11-01"}
+```
+
+Bỏ departmentId để chụp toàn bộ thiết bị chưa thanh lý. `GET /assets/inventories/{id}/items?page=0&size=20`. `PUT /assets/inventories/{id}/items/{itemId}`:
+
+```json
+{"version":0,"present":true,"actualDepartmentId":1,"actualStatus":"DANG_SU_DUNG","notes":"Đối chiếu hồ sơ và hiện vật"}
+```
+
+Không tìm thấy: `present=false`, bỏ actualDepartmentId/actualStatus, bắt buộc notes. Ghi kết quả làm tăng version của dòng và cả đợt; cần đọc lại đợt trước `POST /assets/inventories/{id}/close` với `{"version":...}`. Chỉ đóng khi đã kiểm đủ, không sửa sau đóng. Không tự ghi đè khoa/trạng thái tài sản theo kết quả kiểm kê.
+
+## Kho
+
+`GET /stock/{balances|movements|allocations}` phân trang. `POST /stock/receipt`:
+
+```json
+{"supplyCategoryId":1,"quantity":10,"providerId":2,"reference":"Chứng từ nhập demo","requestKey":"uuid-do-client-tao"}
+```
+
+`POST /stock/allocate`:
+
+```json
+{"supplyCategoryId":1,"quantity":3,"departmentId":1,"reference":"Cấp phát demo","requestKey":"uuid-khac"}
+```
+
+Hoặc chỉ gửi equipmentId thay departmentId; không gửi cả hai. Nhập kho không nhận đích cấp phát, cấp phát không nhận providerId. Cùng requestKey và nội dung được trả kết quả cũ; đổi nội dung/actor cùng key trả 409. Thiếu tồn trả 409, không lưu dở dang phiếu hoặc giảm tồn. `PUT /stock/balances/{supplyCategoryId}/threshold` với `version` của dòng tồn và `minRequiredQuantity` không âm.
+
+## Danh mục và quản trị
+
+`GET/POST /administration/catalogs/{categories|device-types|units|providers|projects|supply-categories}`, `PUT /{id}` kèm version. Các trường được liệt kê trong `frontend/src/features/workspace/schema.ts`, kiểm tra phía server tại `catalog/CatalogService`. `PUT /administration/catalogs/providers/{id}/categories` nhận `version`, `categoryIds` (danh sách ID nhóm); GET cùng đường dẫn để đọc lại.
+
+`GET /administration/accounts` và `/administration/people` có `q/page/size`. Tạo tài khoản qua `POST /users` như đợt 1. ADMIN gán vai trò bằng `PUT /administration/accounts/{id}/roles` với `roleIds`. `GET/POST /administration/roles`, `GET /administration/permissions`; sửa vai trò `PUT /administration/roles/{id}` với name giữ nguyên, description, permissionIds, version. Danh mục quyền được server định nghĩa, không tạo quyền tự do không có logic xử lý.
+
+`GET/PUT /administration/profile`: displayName, email, phone, address. `PUT /administration/password`: currentPassword và newPassword, tối thiểu 12 và tối đa 72 byte UTF-8; thu hồi phiên khác. `GET /administration/sessions`, `DELETE /administration/sessions/{id}` chỉ cho chủ tài khoản, không trả token/hash.
+
+`GET/POST /departments`, `PUT /departments/{id}` bổ sung parentDepartmentId, managerUserId và version. `GET/POST /departments/{id}/members`; thêm userId, startedOn. `PUT /departments/{id}/members/{memberId}/end` nhận endedOn (ngày cuối vẫn thuộc phạm vi). `GET/POST /equipments/{id}/assignees`, `DELETE /equipments/{id}/assignees/{userId}` để kết thúc phân công, không xóa lịch sử sự kiện.
+
+Lỗi: 400 dữ liệu sai; 401 phiên hết/không hợp lệ; 403 thiếu quyền; 404 ngoài phạm vi/không tìm thấy; 409 trùng, stale version hoặc sai trạng thái. Sau 409 cần tải lại dữ liệu và kiểm tra trước khi gửi lại, không tự tăng version để ép lưu.

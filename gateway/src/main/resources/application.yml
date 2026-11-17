@@ -1,0 +1,28 @@
+server:
+  address: ${GATEWAY_ADDRESS:127.0.0.1}
+  port: ${GATEWAY_PORT:8081}
+  forward-headers-strategy: none
+  error:
+    include-message: never
+    include-stacktrace: never
+spring:
+  application:
+    name: qltbyt-gateway
+  web:
+    resources:
+      add-mappings: false
+  mvc:
+    log-request-details: false
+app:
+  backend-url: ${BACKEND_URL:http://127.0.0.1:8080}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO

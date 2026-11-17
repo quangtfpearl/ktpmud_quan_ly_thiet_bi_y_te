@@ -1,5 +1,15 @@
 # Thông tin và quyết định cần xác nhận
 
+**Quyết định tiếp theo 01/11/2026 — DEC-19:** người dùng đã yêu cầu làm API Gateway theo SRC-01. Đã triển khai Gateway riêng, routing thật và fixture mock; xem [IMPL-23–28](13-api-gateway.md). Quyết định hoãn phần Gateway được thay thế. Q-04 vẫn mở cho tiêu chí nghiệm thu/những thành phần khác, không tự coi đã được miễn. Chưa tạo dịch vụ/deploy Gateway online trong lượt này.
+
+**Cập nhật 01/11/2026:** người dùng yêu cầu tiếp tục hoàn thiện mã. Các luồng bổ sung dùng [IMPL-13–22](12-hoan-thien-nghiep-vu.md); đây là mặc định thực thi để nhóm review, không phải câu trả lời cho Q-05/Q-09/Q-10/Q-11/Q-12/Q-16. Link online cũ đã được người dùng xác nhận chạy trong hội thoại, vì vậy phần Q-15 ghi chưa deploy bên dưới là lịch sử ngày 19/10; bản 0.2 mới chưa push/deploy. Không hỏi lại có làm đủ phạm vi hoặc có làm frontend.
+
+| Mã quyết định bổ sung | Nội dung | Trạng thái |
+|---|---|---|
+| DEC-16 | Tiếp tục code các phần còn lại, giữ 7 phân hệ và hoãn Gateway | Người dùng yêu cầu 01/11/2026 |
+| DEC-17 | Bổ sung giao diện/API, chi tiết kiểm kê, ledger kho và audit bằng migration mới | Lựa chọn thực thi; IMPL-13–22 cần review; không chốt thay giảng viên/bệnh viện |
+| DEC-18 | Kiểm tra bản mới local và thêm cấu hình CI; cập nhật online là bước riêng sau review/sao lưu | Chưa push, chưa chạy GitHub Actions hoặc deploy bản mới |
+
 Cập nhật ngày 18/10/2026: đã nhận thông tin trực tiếp từ người dùng về nhóm, mốc báo cáo, phạm vi và việc hoãn Gateway. Các quy tắc nghiệp vụ còn thiếu vẫn được giữ mở. Xác nhận của người dùng không tự được ghi thành xác nhận của giảng viên.
 
 ## Thông tin đã nhận ngày 18/10

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.qltbyt.common.Db;
 
-@Component
+@Component @org.springframework.core.annotation.Order(10)
 public class DemoData implements ApplicationRunner {
     private final Db db; private final PasswordEncoder passwords; private final boolean enabled; private final String password;
     public DemoData(Db db,PasswordEncoder passwords,@Value("${app.demo-enabled}") boolean enabled,@Value("${app.demo-password}") String password) { this.db=db; this.passwords=passwords; this.enabled=enabled; this.password=password; }
@@ -18,12 +18,12 @@ public class DemoData implements ApplicationRunner {
         if(!enabled) return;
         if(password.length()<12 || password.getBytes(StandardCharsets.UTF_8).length>72) throw new IllegalStateException("APP_DEMO_PASSWORD must have 12–72 UTF-8 bytes");
         if(db.scalar("SELECT count(*) FROM users",Map.of())>0) return;
-        var all=List.of("USER_MANAGE","DEPARTMENT_MANAGE","CATALOG_MANAGE","EQUIPMENT_READ","EQUIPMENT_WRITE","EQUIPMENT_ASSIGN","REPAIR_REQUEST","REPAIR_PROCESS","REPAIR_READ");
+        var all=List.of("USER_MANAGE","DEPARTMENT_MANAGE","CATALOG_MANAGE","EQUIPMENT_READ","EQUIPMENT_WRITE","EQUIPMENT_ASSIGN","REPAIR_REQUEST","REPAIR_PROCESS","REPAIR_READ","CARE_WRITE","ASSET_MANAGE","PROCUREMENT_REQUEST","STOCK_READ","STOCK_MANAGE");
         Map<String,List<String>> grants=Map.of(
             "ADMIN",all,
-            "EQUIPMENT_MANAGER",List.of("DEPARTMENT_MANAGE","CATALOG_MANAGE","EQUIPMENT_READ","EQUIPMENT_WRITE","EQUIPMENT_ASSIGN","REPAIR_REQUEST","REPAIR_READ"),
-            "DEPARTMENT_STAFF",List.of("EQUIPMENT_READ","REPAIR_REQUEST","REPAIR_READ"),
-            "TECHNICIAN",List.of("EQUIPMENT_READ","REPAIR_REQUEST","REPAIR_PROCESS","REPAIR_READ"));
+            "EQUIPMENT_MANAGER",List.of("DEPARTMENT_MANAGE","CATALOG_MANAGE","EQUIPMENT_READ","EQUIPMENT_WRITE","EQUIPMENT_ASSIGN","REPAIR_REQUEST","REPAIR_READ","CARE_WRITE","ASSET_MANAGE","PROCUREMENT_REQUEST","STOCK_READ","STOCK_MANAGE"),
+            "DEPARTMENT_STAFF",List.of("EQUIPMENT_READ","REPAIR_REQUEST","REPAIR_READ","PROCUREMENT_REQUEST"),
+            "TECHNICIAN",List.of("EQUIPMENT_READ","REPAIR_REQUEST","REPAIR_PROCESS","REPAIR_READ","CARE_WRITE","STOCK_READ"));
         for(String permission:all) db.update("INSERT INTO permissions(name) VALUES(:name) ON CONFLICT DO NOTHING",Db.params("name",permission));
         for(var role:grants.entrySet()) {
             db.update("INSERT INTO roles(name) VALUES(:name) ON CONFLICT DO NOTHING",Db.params("name",role.getKey()));

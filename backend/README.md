@@ -1,6 +1,10 @@
 # Backend Quản lý Thiết bị Y tế
 
-Đợt 1: Spring Boot 3.5.16, Java 21, PostgreSQL, Spring JDBC, Flyway, Spring Security và OpenAPI/Swagger UI. Backend có API cho tài khoản, khoa phòng, tra cứu danh mục, hồ sơ thiết bị và báo hỏng–sửa chữa. Toàn bộ 30 bảng nguồn đã có migration; điều đó **không có nghĩa 7 phân hệ đã có API hoàn chỉnh**.
+**Gateway:** đã có dịch vụ riêng ở local 8081, chuyển tới backend 8080; backend vẫn kiểm tra toàn bộ JWT/quyền/phạm vi. [Chạy Gateway](../gateway/README.md). CORS local cho phép đúng các origin 5173/8081; khi deploy Gateway riêng, backend cần ALLOWED_ORIGINS đúng URL Gateway. Không mở wildcard hoặc bỏ auth.
+
+Bản 0.2 (01/11/2026): giữ Spring Boot 3.5.16, Java 21, PostgreSQL, JDBC, Flyway và JWT. Đã thêm các API kỹ thuật, tài sản, kho và quản trị còn thiếu sau đợt 1. Đọc [nghiệp vụ và mặc định triển khai](../docs/12-hoan-thien-nghiep-vu.md), [kiểm chứng 0.2](../docs/testing/nghiep-vu-0.2.md). V3 giữ 30 bảng nguồn, thêm 3 bảng chi tiết/ledger/audit; không reset DB. Các ghi chú “chưa có” ở cuối bản hướng dẫn cũ bên dưới là lịch sử đợt 1, được thay bằng cập nhật này.
+
+API mới: `/api/v1/care/{warranties|maintenances|inspections}`, `/care/maintenance-logs`, `/care/due`; `/assets/{transfers|procurements|inventories|liquidations}`; `/stock/{balances|movements|allocations}`, `/stock/receipt`, `/stock/allocate`; `/administration/catalogs/{categories|device-types|units|providers|projects|supply-categories}`; `/administration/{accounts|roles|permissions|sessions|profile|password}`. Các đường dẫn sau dấu chấm phẩy vẫn có tiền tố `/api/v1`.
 
 ## Mở và chạy trên máy Windows hiện tại
 

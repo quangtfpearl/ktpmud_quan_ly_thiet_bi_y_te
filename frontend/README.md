@@ -1,5 +1,9 @@
 # Giao diện demo Quản lý Thiết bị Y tế
 
+**Gateway:** frontend phát triển tại 5173 hiện proxy `/api` tới Gateway 8081, backend ở 8080. Mở thêm PowerShell và chạy `scripts/start-gateway.ps1` trước khi dùng Vite. Hoặc build bundle rồi mở http://127.0.0.1:8081/ để dùng UI/API chung qua Gateway. [Hướng dẫn](../gateway/README.md). Override `VITE_API_TARGET=http://127.0.0.1:8080` nếu chủ đích debug trực tiếp backend. Các ghi chú proxy 5173→8080 bên dưới là lịch sử.
+
+**Bản 0.2, 01/11/2026:** ngoài demo thiết bị–sửa chữa, menu đã có danh mục, khoa/nhân sự, tài khoản/vai trò, bảo hành/bảo trì/kiểm định, điều chuyển/mua sắm/kiểm kê/thanh lý, kho và tài khoản cá nhân/phiên. Xem [nghiệp vụ, quyền và cách demo](../docs/12-hoan-thien-nghiep-vu.md), [bằng chứng](../docs/testing/nghiep-vu-0.2.md). `features/workspace/schema.ts` định nghĩa trường/bảng theo phân hệ, `Workspace.tsx` phục vụ danh sách/phân trang/form từ API thật. `equipment/Assignees.tsx` bổ sung phân công. Không đổi cơ chế token hoặc lockfile. Các giới hạn “chưa có UI” ở phần lịch sử đợt 1 bên dưới được thay bằng cập nhật này.
+
 React 19.3.1 + TypeScript 7.0.2 + Vite 8.3.4. Phiên bản trực tiếp được khóa trong `package.json`, phụ thuộc gián tiếp trong `pnpm-lock.yaml`. Màn hình gọi API thật; không có số liệu tổng quan giả. Đây là giao diện đợt đầu, chưa đủ 7 phân hệ.
 
 ## Mở ngay trên máy hiện tại

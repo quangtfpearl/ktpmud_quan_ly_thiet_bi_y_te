@@ -34,7 +34,7 @@ public class SecurityConfig {
         var decoder=NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
         decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer("qltbyt-backend")); return decoder;
     }
-    @Bean CorsConfigurationSource cors(@Value("${app.allowed-origins}") String origins) {
+    @Bean CorsConfigurationSource corsConfigurationSource(@Value("${app.allowed-origins}") String origins) {
         var config=new CorsConfiguration(); config.setAllowedOrigins(Arrays.stream(origins.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList());
         config.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization","Content-Type")); config.setAllowCredentials(false);

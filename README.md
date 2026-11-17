@@ -1,6 +1,13 @@
 # Quản lý Thiết bị Y tế
 
-Dự án đồ án môn học. Phạm vi đích: 7 phân hệ theo hai tài liệu Word nguồn. Hiện có backend PostgreSQL và giao diện React cho đợt demo hồ sơ thiết bị–sửa chữa; chưa hoàn thành toàn bộ phần mềm.
+**API Gateway:** đã thêm dịch vụ độc lập tại **http://127.0.0.1:8081/**, chuyển UI/API tới backend 8080. [Chạy và cấu hình Gateway](gateway/README.md), [kiến trúc và yêu cầu](docs/13-api-gateway.md), [kiểm chứng](docs/testing/gateway.md). Bản online cũ chưa thay đổi.
+
+Dự án đồ án môn học. Phạm vi đích: 7 phân hệ theo hai tài liệu Word nguồn. Bản 0.2 ngày 01/11/2026 bổ sung backend và giao diện quản trị, danh mục, khoa phòng, bảo hành/bảo trì/kiểm định, điều chuyển, mua sắm, kiểm kê, thanh lý và kho. Các quy tắc mới là mặc định triển khai cần nhóm review, chưa phải nghiệm thu môn học/bệnh viện.
+
+- [Nghiệp vụ 0.2, quyền và hướng dẫn cập nhật](docs/12-hoan-thien-nghiep-vu.md).
+- [Kiểm chứng và giới hạn bản 0.2](docs/testing/nghiep-vu-0.2.md).
+
+Bản mới đang ở local. Link Render cũ vẫn giữ nguyên phiên đã đưa lên trước đó, chỉ đổi sau khi nhóm commit/push và deploy. Không xóa Neon hoặc dữ liệu local để cập nhật.
 
 - [Bắt đầu với backend và thử API](backend/README.md).
 - [Mở giao diện và chạy demo](frontend/README.md).

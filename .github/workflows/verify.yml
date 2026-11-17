@@ -1,0 +1,43 @@
+name: Verify application
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: '**/pom.xml'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.19.0'
+          package-manager-cache: false
+      - name: Install the locked package manager
+        run: npm install --global pnpm@11.25.0
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: frontend
+      - name: Verify frontend
+        run: pnpm test && pnpm build
+        working-directory: frontend
+      - name: Verify backend with isolated PostgreSQL and package the web application
+        run: mvn -B -ntp -Pbundle-web verify
+        working-directory: backend
+      - name: Verify and package the API gateway
+        run: mvn -B -ntp verify
+        working-directory: gateway

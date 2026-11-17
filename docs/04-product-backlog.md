@@ -1,5 +1,7 @@
 # Product Backlog và tiêu chí nghiệm thu
 
+**Cập nhật 01/11/2026:** US-13–US-29 đã được đưa vào mã/API/UI theo [IMPL-13–22](12-hoan-thien-nghiep-vu.md). Giữ nguyên ID và các AC Given–When–Then. Việc có mã không tự xác nhận mọi TC hoặc quy tắc nghiệp vụ; xem [bằng chứng kiểm thử và giới hạn](testing/nghiep-vu-0.2.md), [RTM cập nhật](RTM.md#bằng-chứng-triển-khai-bản-02). Không thay các câu hỏi mở bằng giả định đã duyệt.
+
 Cập nhật 18/10: phạm vi đích đủ 7 phân hệ đã được người dùng chọn; US-01–US-12 là đợt demo đầu, US-13–US-29 cho các đợt tiếp theo, không phải phần tùy chọn cắt bỏ. Lịch Sprint 2/3 ghi ở Story cũ chỉ còn nhóm công việc tham chiếu, không là lịch hiện hành. Chưa ước lượng hoặc nhận vào Sprint thực tế. Mọi vai trò/phạm vi khoa và quy tắc chuyển trạng thái bên dưới cần chốt Q-05/Q-07. Các điều kiện là hợp đồng đề xuất để review, không phải quy tắc nghiệp vụ đã khảo sát.
 
 Mỗi Story ghi giá trị người dùng, FR, UC và hai mã ca thử dự kiến. Các Scenario dùng Gherkin. Đợt backend đầu đã có mã và 17 integration tests, đối chiếu [RTM](RTM.md) và [test report](testing/backend-dot-1.md); chưa coi mọi Story/Scenario đều đã hoàn thành. Dữ liệu demo chỉ là giả lập, không dùng thông tin bệnh nhân.
@@ -514,3 +516,8 @@ Scenario: TC-58 Cơ cấu khoa và thời kỳ nhân sự bị từ chối
   When lưu cơ cấu và một thời kỳ phân công nhân sự
   Then từ chối chu kỳ/ngày sai và giữ dữ liệu tổ chức nhất quán
 ```
+
+
+## US-GW-01 Điểm vào API và routing/mock
+
+Là người phát triển frontend, tôi muốn điểm vào API ổn định và fixture mock có đánh dấu để phát triển song song. Nguồn COURSE-10/SRC-01 tuần 3; người dùng yêu cầu thực hiện ngày 01/11/2026. AC Given–When–Then TC-GW-01–04 và quy tắc triển khai tại [đặc tả Gateway](13-api-gateway.md). Bằng chứng ở [kiểm chứng Gateway](testing/gateway.md); không đổi các Story/TC trước đó hoặc tự nhận đã nghiệm thu môn học.

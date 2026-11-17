@@ -1,0 +1,74 @@
+{
+  "verified_date": "2026-11-01",
+  "timezone": "Asia/Bangkok",
+  "backend": {
+    "tests": 32,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 44.436,
+    "database": "PostgreSQL 14.22, isolated random port",
+    "java": "21",
+    "test_names": [
+      "transfersAtomicallyAndRejectsStaleAndOpenRepairChanges",
+      "providerGroupsAndProjectReferencesSurviveEquipmentReads",
+      "createsPersistsAndValidatesEquipment",
+      "exposesOpenApiAndHealth",
+      "unsuccessfulRepairDoesNotMarkEquipmentAsWorking",
+      "catalogsProtectVersionsAndDepartmentHierarchyCannotCycle",
+      "rolePermissionChangesApplyToExistingSessions",
+      "validatesAuthenticationWithoutExposingCredentials",
+      "procurementUsesPrincipalAndDepartmentAndLiquidationKeepsHistory",
+      "sessionsArePrivateAndRevocationImmediatelyInvalidatesAccess",
+      "refreshRotationAndReuseRevokeTheSession",
+      "rollsBackRequestWhenEquipmentUpdateFails",
+      "acceptsOnlyOnceUnderConcurrentRequests",
+      "adminCanCreateAndLockAccountWithoutLeakingHash",
+      "recordsCareSchedulesExecutionsAndInspectionsWithScopeAndVersions",
+      "servesOnlyExplicitReadOnlyWebAssetsWithoutOpeningPrivateApi",
+      "completesRepairWorkflowWithCorrectActorStateAndHistory",
+      "concurrentRefreshSerializesRotationWithoutDeadlock",
+      "logoutImmediatelyInvalidatesAccessAndRefresh",
+      "validatesDepartmentMembershipAssignmentsAndCatalogAccess",
+      "endingMembershipRemovesScopeWithoutDeletingEmploymentHistory",
+      "migratesAllSourceTablesOnRealPostgres",
+      "inventoryRequiresEveryItemAndBecomesImmutableOnClose",
+      "rejectsStaleEquipmentUpdatesAndDirectDepartmentChange",
+      "stockRetriesAreIdempotentAndConcurrentAllocationsCannotOverdraw",
+      "stockRejectsChangedIdempotencyPayloadAndInvalidTargetsWithoutChangingBalance",
+      "databaseRejectsRepairLinkedToWrongEquipment",
+      "searchesLiteralTextAndPreventsQueryInjection",
+      "roleChangesRequireAdminAndPreserveTheLastAdministrator",
+      "passwordChangeChecksOldPasswordAndRevokesOtherDevicesOnly",
+      "enforcesDepartmentScopeOnListsDetailsAndHistory",
+      "upgradesVersionTwoSchemaWithoutLosingExistingUsersAndRoleGrants"
+    ]
+  },
+  "frontend_client": {
+    "tests": 5,
+    "passed": 5,
+    "failed": 0
+  },
+  "browser_e2e": {
+    "tests": 6,
+    "passed": 6,
+    "failed": 0,
+    "browser": "Microsoft Edge headless",
+    "base_url": "http://127.0.0.1:8080",
+    "seconds": 20.5
+  },
+  "frontend_build": "passed (TypeScript + Vite)",
+  "bundle_jar": {
+    "path": "backend/target/qltbyt-backend-0.1.0-SNAPSHOT.jar",
+    "bytes": 36745486,
+    "sha256": "7e75a59238b68f11dc4f78bbfc2056527dcbb4e5483c8fd56560da29e862fa16"
+  },
+  "openapi": {
+    "version": "0.2.0",
+    "sha256": "3e7f9eeae30c90e8871bf4478dc63183b51af73d5924eb960ab6d479a01cbb65"
+  },
+  "github_actions": "configured; not run",
+  "docker_build": "not run",
+  "online_0_2_deployment": "not performed",
+  "reset_online_database": false
+}

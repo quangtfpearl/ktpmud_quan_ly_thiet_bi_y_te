@@ -1,5 +1,9 @@
 # Chuẩn bị dự án Quản lý Thiết bị Y tế
 
+**Gateway — cập nhật tiếp theo 01/11/2026:** người dùng đã yêu cầu triển khai. Có module Gateway độc lập và routing/mock; xem [thiết kế và truy vết](13-api-gateway.md), [chạy Gateway](../gateway/README.md), [kiểm chứng](testing/gateway.md). Các ghi chú “Gateway hoãn” phía dưới là lịch sử trước quyết định này.
+
+**Hiện trạng 01/11/2026:** đã bổ sung API/UI cho các phân hệ còn thiếu của bản 0.2. Xem [quy tắc và phạm vi triển khai](12-hoan-thien-nghiep-vu.md), [kiểm chứng](testing/nghiep-vu-0.2.md). Bản Render trước đó đã được người dùng xác nhận chạy; bản mã mới đang kiểm tra local, chưa push/deploy. Các cập nhật ngày 12–19/10 bên dưới là lịch sử, không phải trạng thái hiện hành. Quy tắc nghiệp vụ vẫn là dự thảo cần review.
+
 Ngày lập: 12/10/2026. Cập nhật: 18/10/2026 theo thông tin người dùng. Trạng thái: bản chuẩn bị để nhóm rà soát, chưa phải bộ hồ sơ nghiệm thu hoàn chỉnh.
 
 Bộ tài liệu này tổng hợp yêu cầu môn học, phạm vi, kế hoạch thực hiện và kiến trúc. Người dùng đã chọn làm đủ theo hai file nguồn: toàn bộ 7 phân hệ và mô hình 30 bảng cần được đưa vào thiết kế/kế hoạch. Luồng hồ sơ thiết bị → báo hỏng → sửa chữa là đợt triển khai đầu tiên để có demo, không còn là giới hạn phạm vi cuối cùng.

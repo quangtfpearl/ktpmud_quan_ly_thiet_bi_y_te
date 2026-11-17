@@ -9,4 +9,5 @@ if ($LASTEXITCODE -ne 0) { throw 'Backend tests failed. Deployment bundle was no
 & $taskMaven '-B' '-ntp' "-Dmaven.repo.local=$taskRepository" '-f' $taskPom '-Pbundle-web' '-DskipTests' 'package'
 if ($LASTEXITCODE -ne 0) { throw 'Deployment packaging failed.' }
 Write-Host 'Da tao JAR chua giao dien va API: backend/target/qltbyt-backend-0.1.0-SNAPSHOT.jar'
+& (Join-Path $PSScriptRoot 'build-gateway.ps1')
 Write-Host 'Day la kiem tra ban dong goi local; chua build Docker hoac deploy Render.'

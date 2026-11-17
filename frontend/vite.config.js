@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite';
 
-// Dev/preview proxy is local convenience, not the deferred API Gateway.
+// Vite remains a development server. API calls go through the actual Gateway.
+const apiTarget=process.env.VITE_API_TARGET||'http://127.0.0.1:8081';
 export default defineConfig({
-  server: { proxy: { '/api': 'http://127.0.0.1:8080' } },
-  preview: { proxy: { '/api': 'http://127.0.0.1:8080' } },
+  server: { proxy: { '/api': apiTarget } },
+  preview: { proxy: { '/api': apiTarget } },
 });

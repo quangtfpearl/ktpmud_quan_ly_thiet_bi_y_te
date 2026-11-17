@@ -27,4 +27,5 @@ public class EquipmentController {
     @GetMapping("/{id}/assignees") public List<Map<String,Object>> assignees(@AuthenticationPrincipal CurrentUser user,@PathVariable @Positive long id) { return service.assignees(user,id); }
     @PostMapping("/{id}/assignees") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void assign(@AuthenticationPrincipal CurrentUser user,@PathVariable @Positive long id,@Valid @RequestBody Assignment input) { service.assign(user,id,input.userId(),input.relationType()); }
+    @DeleteMapping("/{id}/assignees/{target}") @ResponseStatus(HttpStatus.NO_CONTENT) public void unassign(@AuthenticationPrincipal CurrentUser user,@PathVariable @Positive long id,@PathVariable @Positive long target){service.unassign(user,id,target);}
 }

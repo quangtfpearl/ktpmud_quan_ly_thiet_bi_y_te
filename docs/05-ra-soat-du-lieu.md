@@ -1,5 +1,7 @@
 # Rà soát thiết kế dữ liệu
 
+**Cập nhật 01/11/2026:** V3 bổ sung `inventory_items` cho D-09, `stock_movements` cho D-10, `operation_events` và trường duyệt/version cho các luồng còn thiếu. Giữ đủ 30 bảng nguồn, thêm 3 bảng, không đổi V1/V2. Thiết kế đích mới được mô tả tại [bản 0.2](12-hoan-thien-nghiep-vu.md); đây là giải pháp triển khai dự thảo, không tuyên bố đã duyệt 3NF hoặc nghiệm thu dữ liệu. Nâng cấp V2→V3 được kiểm chứng trên PostgreSQL riêng.
+
 Nguồn: toàn bộ 30 bảng trong SRC-02. Đây là sổ rà soát thiết kế; từ đợt backend 18/10 đã có migration V1/V2 chạy thành công trên PostgreSQL 14.22, xem [bằng chứng](testing/backend-dot-1.md) và [thay đổi dữ liệu](09-backend-dot-1.md). ERD/từ điển đích vẫn chưa hoàn chỉnh; việc tạo được bảng chưa đủ để kết luận 3NF nếu chưa kiểm tra khóa ứng viên/phụ thuộc hàm. Bảng vấn đề bên dưới giữ quan sát nguồn, không mặc định tất cả đã được sửa.
 
 Cập nhật 18/10: người dùng chọn thiết kế/sản phẩm đủ theo nguồn. Toàn bộ 30 bảng trong bảng bên dưới thuộc phạm vi đích; cột MVP/sau MVP chỉ mô tả thứ tự đề xuất ban đầu, không còn là lý do cắt chức năng. D-09–D-11 phải được xử lý khi triển khai kiểm kê/kho/điều chuyển; không còn là phần mở rộng tùy chọn. Không tự nhận đúng 30 bảng là đủ nếu phải bổ sung chi tiết kiểm kê hoặc ledger để nghiệp vụ hoạt động.

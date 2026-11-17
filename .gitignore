@@ -2,6 +2,7 @@
 .runtime/
 .env.local
 backend/target/
+gateway/target/
 backend/.mvn-cache/
 *.log
 .idea/

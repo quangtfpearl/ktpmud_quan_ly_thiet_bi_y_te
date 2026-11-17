@@ -1,0 +1,138 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { api, query } from '../../lib/api';
+import type { Page, User } from '../../lib/types';
+import { Empty, ErrorNotice, Icon, Loading, Modal, Pagination } from '../../components/UI';
+import { date, money } from '../../lib/format';
+import { accounts, allocationFields, assets, care, catalogs, departments, equipmentStates, executionFields, labels, receiptFields, roles, sessions, stock, type Column, type Field, type Resource, type Row } from './schema';
+
+type Options = Record<string, Row[]>;
+type Command = { title:string; path:string; method?:string; fields:Field[]; initial?:Row; equipmentVersion?:boolean };
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const has=(u:User,p?:string)=>!!p&&u.permissions.includes(p);
+function useOptions(enabled=true){
+ const [options,set]=useState<Options>({}),[error,setError]=useState<unknown>();
+ useEffect(()=>{if(!enabled){set({departments:[]});return;}let live=true;Promise.all([api<Row[]>('/departments'),api<Row>('/catalogs')]).then(([departments,c])=>{if(live)set({...c,departments});}).catch(e=>{if(live)setError(e);});return()=>{live=false;};},[enabled]);
+ return {options,error};
+}
+export function EntitySelect({field,value,onChange,disabled=false}:{field:Field;value:unknown;onChange:(v:unknown,row?:Row)=>void;disabled?:boolean}){
+ const [term,setTerm]=useState(''),[options,setOptions]=useState<Row[]>([]),[error,setError]=useState<unknown>();
+ useEffect(()=>{let live=true;const timer=window.setTimeout(()=>{const eq=field.type==='equipment';api<Page<Row>>((eq?'/equipments':'/administration/people')+query({q:term,size:50})).then(async page=>{
+   const rows=page.items;if(eq&&value&&!rows.some(r=>r.id===Number(value))){const selected=await api<Row>(`/equipments/${value}`);rows.unshift(selected);}if(live){setOptions(rows);setError(undefined);}
+  }).catch(e=>{if(live)setError(e);});},250);return()=>{live=false;window.clearTimeout(timer);};},[term,field.type,value]);
+ return <div className="entity-select"><label>{field.label}{field.required?' *':''}<input aria-label={`Tìm ${field.label.toLowerCase()}`} value={term} onChange={e=>setTerm(e.target.value)} placeholder="Nhập tên hoặc mã để tìm…" disabled={disabled}/><select aria-label={field.label} required={field.required} disabled={disabled} value={String(value??'')} onChange={e=>{const v=e.target.value;onChange(v?Number(v):null,options.find(r=>r.id===Number(v)));}}><option value="">Chọn {field.label.toLowerCase()}</option>{options.map(r=><option key={r.id} value={r.id}>{r.code?`${r.code} · `:''}{r.title||r.displayName||r.name}</option>)}</select></label><ErrorNotice error={error}/><small>Tìm kiếm trong dữ liệu được cấp quyền, hiển thị tối đa 50 kết quả.</small></div>;
+}
+export function CommandForm({command,onClose,onSaved}:{command:Command;onClose:()=>void;onSaved:()=>void}){
+ const {options:base,error:optionError}=useOptions(command.fields.some(f=>f.source&&f.source!=='roles'&&f.source!=='permissions'));const [extra,setExtra]=useState<Options>({});
+ const [values,setValues]=useState<Row>(()=>({...Object.fromEntries(command.fields.map(f=>[f.key,f.type==='date'?today():f.type==='boolean'?true:f.multiple?[]:''])),...command.initial}));
+ const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>();
+ const previous=useRef<{signature:string;key:string}|undefined>(undefined);
+ const special=[...new Set(command.fields.map(f=>f.source).filter(s=>s==='roles'||s==='permissions'))].join(',');
+ useEffect(()=>{let live=true;if(special)Promise.all(special.split(',').map(async s=>[s,await api<Row[]>(`/administration/${s}`)] as const)).then(p=>{if(live)setExtra(Object.fromEntries(p));}).catch(e=>{if(live)setError(e);});return()=>{live=false;};},[special]);
+ const options={...base,...extra};const change=(key:string,v:unknown,row?:Row)=>setValues(old=>({...old,[key]:v,...(key==='equipmentId'?{equipmentVersion:row?.version}:{} )}));
+ async function submit(e:FormEvent){e.preventDefault();setError(undefined);setBusy(true);
+  try{
+   const body:Row={};for(const f of command.fields){let v=values[f.key];if(f.multiple)v=(v||[]);else if(f.type==='boolean')v=v===true||v==='true';else if(f.type==='number'||f.type==='money'||f.type==='select'&&f.source&&!f.nameValue||f.type==='equipment'||f.type==='people')v=v==null||v===''?null:Number(v);else v=v==null||v===''?null:v;body[f.key]=v;}
+   if(command.initial?.version!==undefined)body.version=command.initial.version;
+   if(command.equipmentVersion){if(values.equipmentVersion==null)throw new Error('Cần chọn lại thiết bị để lấy phiên bản hồ sơ.');body.equipmentVersion=values.equipmentVersion;}
+   if(command.path==='/stock/receipt'||command.path==='/stock/allocate'){
+    const signature=JSON.stringify(body);if(previous.current?.signature!==signature)previous.current={signature,key:crypto.randomUUID()};body.requestKey=previous.current!.key;
+   }
+   await api(command.path,{method:command.method||'POST',body});onSaved();
+  }catch(e){setError(e);setBusy(false);}
+ }
+ const waiting=!!optionError||!base.departments||!!special.split(',').filter(Boolean).find(s=>!extra[s]);
+ return <Modal title={command.title} subtitle="Các trường có dấu * là bắt buộc." onClose={()=>{if(!busy)onClose();}} wide><form onSubmit={submit}><div className="modal-body"><ErrorNotice error={error||optionError}/>{waiting&&!optionError&&<Loading/>}<fieldset disabled={busy||waiting} className="command-fields"><div className="form-grid">{command.fields.map(f=>{
+   const value=values[f.key]??'',readOnly=!!command.initial?.id&&(f.key==='equipmentId'||command.path.startsWith('/administration/roles/')&&f.key==='name');
+   if(f.type==='equipment'||f.type==='people')return <EntitySelect key={f.key} field={f} value={value} disabled={readOnly} onChange={(v,r)=>change(f.key,v,r)}/>;
+   if(f.type==='boolean')return <label key={f.key}>{f.label}{f.required?' *':''}<select value={String(value)} onChange={e=>change(f.key,e.target.value==='true')}><option value="true">Có</option><option value="false">Không</option></select></label>;
+   if(f.type==='select'){
+    const pairs=f.options||(options[f.source||'']||[]).map(r=>[String(f.nameValue?r.name:r.id),`${r.code?`${r.code} · `:''}${labels[r.name]||r.name}`] as [string,string]);
+    return <label key={f.key}>{f.label}{f.required?' *':''}<select multiple={f.multiple} required={f.required} size={f.multiple?Math.min(8,Math.max(3,pairs.length)):undefined} value={f.multiple?(value as unknown[]).map(String):String(value)} onChange={e=>change(f.key,f.multiple?Array.from(e.target.selectedOptions).map(o=>f.nameValue?o.value:Number(o.value)):e.target.value)}>{!f.multiple&&<option value="">Chọn…</option>}{pairs.map(([v,label])=><option value={v} key={v}>{label}</option>)}</select>{f.multiple&&<small>Giữ Ctrl để chọn nhiều mục.</small>}</label>;
+   }
+   if(f.type==='textarea')return <label key={f.key} className="span-2">{f.label}{f.required?' *':''}<textarea required={f.required} maxLength={f.max||500} value={value} onChange={e=>change(f.key,e.target.value)} rows={3}/></label>;
+   return <label key={f.key}>{f.label}{f.required?' *':''}<input type={f.type==='money'?'number':f.type||'text'} required={f.required} readOnly={readOnly} minLength={f.type==='password'?f.min:undefined} min={f.type==='money'?0:f.min} max={f.type==='money'?9999999999999.99:f.type==='number'?f.max:undefined} maxLength={f.type!=='number'?f.max||255:undefined} step={f.type==='money'?'0.01':f.type==='number'?'1':undefined} value={value} autoComplete={f.type==='password'?'new-password':undefined} onChange={e=>change(f.key,e.target.value)}/></label>;
+  })}</div></fieldset></div><div className="modal-actions"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Hủy</button><button className="button primary" disabled={busy||waiting}>{busy?'Đang lưu…':'Xác nhận'}</button></div></form></Modal>;
+}
+function valueText(value:unknown,key:string,options:Options):string{
+ if(value===null||value===undefined||value==='')return '—';
+ if(typeof value==='boolean')return value?'Có':'Không';
+ if(Array.isArray(value))return value.map(v=>typeof v==='object'?(labels[v.name]||v.name):labels[v]||v).join(', ');
+ const refs:Record<string,string>={departmentId:'departments',parentDepartmentId:'departments',fromDepartmentId:'departments',toDepartmentId:'departments',actualDepartmentId:'departments',expectedDepartmentId:'departments',categoryId:'categories',unitId:'units',providerId:'providers',projectId:'projects',supplyCategoryId:'supplyCategories'};
+ if(refs[key])return options[refs[key]]?.find(r=>r.id===Number(value))?.name||`#${value}`;
+ if(/Cost$|Amount$|Price$|Value$/.test(key))return money(Number(value));
+ if(/Date$|At$|^startDate$|^endDate$/.test(key))return date(String(value));
+ return labels[String(value)]||String(value);
+}
+function Table({rows,columns,options,actions}:{rows:Row[];columns:Column[];options:Options;actions?:(row:Row)=>React.ReactNode}){
+ return <div className="table-scroll workspace-table"><table><thead><tr>{columns.map(([k,l])=><th key={k}>{l}</th>)}{actions&&<th>Thao tác</th>}</tr></thead><tbody>{rows.map((row,i)=><tr key={row.id??i}>{columns.map(([k])=><td key={k}>{valueText(row[k],k,options)}</td>)}{actions&&<td><div className="workspace-actions">{actions(row)}</div></td>}</tr>)}</tbody></table></div>;
+}
+function Inventory({row,onClose,onChanged}:{row:Row;onClose:()=>void;onChanged:()=>void}){
+ const {options}=useOptions();const [page,setPage]=useState(0),[revision,refresh]=useState(0),[data,set]=useState<Page<Row>>(),[error,setError]=useState<unknown>(),[item,setItem]=useState<Row>();
+ useEffect(()=>{let live=true;set(undefined);api<Page<Row>>(`/assets/inventories/${row.id}/items`+query({page,size:20})).then(r=>{if(live){set(r);setError(undefined);}}).catch(e=>{if(live)setError(e);});return()=>{live=false;};},[row.id,page,revision]);
+ return <><Modal title={row.title} subtitle="Đối chiếu từng thiết bị. Kết quả không tự ghi đè hồ sơ tài sản." onClose={onClose} wide><div className="modal-body"><ErrorNotice error={error}/>{!data&&!error?<Loading/>:data&&<><Table rows={data.items} options={options} columns={[["equipmentCode","Thiết bị"],["expectedDepartmentName","Khoa trên sổ"],["expectedStatus","Trạng thái trên sổ"],["present","Tìm thấy"],["actualStatus","Thực tế"]]} actions={r=>row.status==='DANG_KIEM_KE'&&<button className="text-button" onClick={()=>setItem(r)}>Ghi nhận</button>}/><Pagination page={page} pages={data.totalPages} total={data.totalItems} onPage={setPage}/></>}</div></Modal>{item&&<CommandForm command={{title:`Kiểm kê ${item.equipmentCode}`,path:`/assets/inventories/${row.id}/items/${item.id}`,method:'PUT',initial:{...item,present:item.present??true},fields:[{key:'present',label:'Tìm thấy thiết bị',type:'boolean',required:true},{key:'actualDepartmentId',label:'Khoa thực tế (bắt buộc nếu tìm thấy)',type:'select',source:'departments'},{key:'actualStatus',label:'Trạng thái thực tế (nếu tìm thấy)',type:'select',options:equipmentStates},{key:'notes',label:'Ghi nhận / lý do không tìm thấy',type:'textarea',max:500}]}} onClose={()=>setItem(undefined)} onSaved={()=>{setItem(undefined);refresh(n=>n+1);onChanged();}}/>}</>;
+}
+function Members({row,onClose,onChanged}:{row:Row;onClose:()=>void;onChanged:()=>void}){
+ const {options}=useOptions();const [rows,set]=useState<Row[]>(),[error,setError]=useState<unknown>(),[command,setCommand]=useState<Command>(),[revision,refresh]=useState(0);
+ useEffect(()=>{let live=true;api<Row[]>(`/departments/${row.id}/members`).then(r=>{if(live)set(r);}).catch(e=>{if(live)setError(e);});return()=>{live=false;};},[row.id,revision]);
+ return <><Modal title={`Nhân sự: ${row.name}`} onClose={onClose} wide><div className="modal-body"><ErrorNotice error={error}/><button className="button secondary" onClick={()=>setCommand({title:'Phân công nhân sự',path:`/departments/${row.id}/members`,fields:[{key:'userId',label:'Nhân sự',type:'people',required:true},{key:'startedOn',label:'Bắt đầu công tác',type:'date',required:true}]})}>Thêm phân công</button>{!rows?<Loading/>:<Table rows={rows} options={options} columns={[["displayName","Nhân sự"],["startedOn","Bắt đầu"],["endedOn","Kết thúc"]]} actions={r=>!r.endedOn&&<button className="text-button" onClick={()=>setCommand({title:'Kết thúc phân công',path:`/departments/${row.id}/members/${r.id}/end`,method:'PUT',fields:[{key:'endedOn',label:'Ngày cuối công tác (vẫn có quyền trong ngày này)',type:'date',required:true}]})}>Kết thúc</button>}/>}</div></Modal>{command&&<CommandForm command={command} onClose={()=>setCommand(undefined)} onSaved={()=>{setCommand(undefined);refresh(n=>n+1);onChanged();}}/>}</>;
+}
+function Detail({resource,row,options,onClose}:{resource:Resource;row:Row;options:Options;onClose:()=>void}){
+ const [events,setEvents]=useState<Row[]>(),[error,setError]=useState<unknown>();
+ useEffect(()=>{let live=true;if(resource.path.startsWith('/assets/'))api<Row[]>(`${resource.path}/${row.id}/events`).then(r=>{if(live)setEvents(r);}).catch(e=>{if(live)setError(e);});return()=>{live=false;};},[resource.path,row.id]);
+ const names=Object.fromEntries([...resource.columns,...(resource.fields||[]).map(f=>[f.key,f.label]),['version','Phiên bản'],['decisionNote','Nội dung quyết định'],['requestedByUserId','Người lập'],['decidedByUserId','Người duyệt'],['decidedAt','Thời điểm duyệt'],['reference','Chứng từ / lý do'],['performedByUserId','Người thực hiện']]);
+ return <Modal title={`${resource.label} #${row.id}`} onClose={onClose} wide><div className="modal-body"><dl className="detail-grid">{Object.entries(row).filter(([k])=>names[k]).map(([k,v])=><div key={k}><dt>{names[k]}</dt><dd>{valueText(v,k,options)}</dd></div>)}</dl><ErrorNotice error={error}/>{events&&<><h3>Lịch sử xử lý</h3>{events.map(e=><p className="event-line" key={e.id}>{date(e.occurredAt)} · {e.actorName} · {labels[e.action]||({CREATED:'Lập phiếu',CLOSED:'Đóng kiểm kê',ITEM_CHECKED:'Ghi kết quả kiểm kê'} as Row)[e.action]||e.action}{e.detail&&` · ${e.detail}`}</p>)}</>}</div></Modal>;
+}
+export function ResourcePage({resource:s,user,notify}:{resource:Resource;user:User;notify:(s:string)=>void}){
+ const {options,error:optionsError}=useOptions(user.permissions.includes('EQUIPMENT_READ'));const [page,setPage]=useState(0),[revision,refresh]=useState(0),[term,setTerm]=useState(''),[q,setQ]=useState(''),[equipment,setEquipment]=useState<unknown>('');
+ const [data,setData]=useState<Page<Row>>(),[error,setError]=useState<unknown>(),[command,setCommand]=useState<Command>(),[detail,setDetail]=useState<Row>(),[inventory,setInventory]=useState<Row>(),[members,setMembers]=useState<Row>();
+ useEffect(()=>{let live=true;setData(undefined);setError(undefined);api<Page<Row>|Row[]>(s.path+query({page,size:20,q:q||undefined,equipmentId:equipment?Number(equipment):undefined})).then(r=>{if(live)setData(Array.isArray(r)?{items:r,page:0,size:r.length,totalItems:r.length,totalPages:r.length?1:0}:r);}).catch(e=>{if(live)setError(e);});return()=>{live=false;};},[s.path,page,revision,q,equipment]);
+ const reload=()=>refresh(n=>n+1),saved=()=>{setCommand(undefined);reload();notify('Đã lưu dữ liệu.');};
+ function create(){setCommand({title:`Thêm ${s.label.toLowerCase()}`,path:s.createPath||s.path,fields:s.fields||[],equipmentVersion:['transfers','liquidations'].includes(s.key)});}
+ const action=(r:Row)=>{
+  const buttons=[<button className="text-button" key="detail" onClick={()=>setDetail(r)}>Chi tiết</button>];
+  if(s.editable&&has(user,s.permission)&&!(s.key==='roles'&&r.name==='ADMIN'))buttons.push(<button className="text-button" key="edit" onClick={()=>setCommand({title:`Sửa ${s.label.toLowerCase()}`,path:`${s.path}/${r.id}`,method:'PUT',fields:s.fields!,initial:{...r,...(r.permissions?{permissionIds:r.permissions.map((p:Row)=>p.id)}:{})}})}>Chỉnh sửa</button>);
+  if(s.key==='maintenances'&&has(user,'CARE_WRITE'))buttons.push(<button className="text-button" key="log" onClick={()=>setCommand({title:'Ghi kết quả bảo trì',path:`${s.path}/${r.id}/logs`,fields:executionFields,initial:r})}>Ghi bảo trì</button>);
+  if(s.path.startsWith('/assets/')&&r.status==='CHO_DUYET'){
+   if(has(user,'ASSET_MANAGE')&&(r.requestedByUserId!==user.id||user.roles.includes('ADMIN')))for(const a of ['approve','reject'])buttons.push(<button className="text-button" key={a} onClick={()=>setCommand({title:a==='approve'?'Duyệt phiếu':'Từ chối phiếu',path:`${s.path}/${r.id}/${a}`,fields:[{key:'note',label:'Nội dung quyết định',type:'textarea',max:500,required:a==='reject'}],initial:r})}>{a==='approve'?'Duyệt':'Từ chối'}</button>);
+   if(r.requestedByUserId===user.id||user.roles.includes('ADMIN'))buttons.push(<button className="text-button" key="cancel" onClick={()=>setCommand({title:'Hủy phiếu đang chờ',path:`${s.path}/${r.id}/cancel`,fields:[{key:'note',label:'Lý do hủy',type:'textarea',required:true,max:500}],initial:r})}>Hủy phiếu</button>);
+  }
+  if(s.key==='inventories'){
+   buttons.push(<button className="text-button" key="items" onClick={()=>setInventory(r)}>Kết quả từng thiết bị</button>);
+   if(r.status==='DANG_KIEM_KE')buttons.push(<button className="text-button" key="close" onClick={()=>setCommand({title:'Đóng đợt kiểm kê đã ghi đủ kết quả',path:`${s.path}/${r.id}/close`,fields:[],initial:r})}>Đóng đợt</button>);
+  }
+  if(s.key==='balances'&&has(user,'STOCK_MANAGE'))buttons.push(<button className="text-button" key="threshold" onClick={()=>setCommand({title:'Đặt ngưỡng tồn tối thiểu',path:`/stock/balances/${r.supplyCategoryId}/threshold`,method:'PUT',fields:[{key:'minRequiredQuantity',label:'Tồn tối thiểu',type:'number',min:0,max:1000000000,required:true}],initial:r})}>Ngưỡng tồn</button>);
+  if(s.key==='accounts'&&has(user,'USER_MANAGE')){
+   buttons.push(<button className="text-button" key="active" onClick={()=>setCommand({title:r.isActive?'Khóa tài khoản và thu hồi các phiên':'Mở khóa tài khoản',path:`/users/${r.id}/active`,method:'PATCH',fields:[],initial:{...r}})}> {r.isActive?'Khóa':'Mở khóa'}</button>);
+   if(user.roles.includes('ADMIN'))buttons.push(<button className="text-button" key="roles" onClick={()=>setCommand({title:'Gán vai trò tài khoản',path:`/administration/accounts/${r.id}/roles`,method:'PUT',fields:[{key:'roleIds',label:'Vai trò',type:'select',source:'roles',multiple:true,required:true}],initial:{...r,roleIds:r.roles.map((x:Row)=>x.id)}})}>Vai trò</button>);
+  }
+  if(s.key==='departments'&&has(user,'DEPARTMENT_MANAGE'))buttons.push(<button className="text-button" key="members" onClick={()=>setMembers(r)}>Nhân sự</button>);
+  if(s.key==='providers'&&has(user,'CATALOG_MANAGE'))buttons.push(<button className="text-button" key="categories" onClick={async()=>{try{const selected=await api<Row[]>(`/administration/catalogs/providers/${r.id}/categories`);setCommand({title:'Nhóm thiết bị nhà cung cấp phục vụ',path:`/administration/catalogs/providers/${r.id}/categories`,method:'PUT',fields:[{key:'categoryIds',label:'Nhóm thiết bị',type:'select',source:'categories',multiple:true}],initial:{...r,categoryIds:selected.map(c=>c.id)}});}catch(e){setError(e);}}}>Lĩnh vực</button>);
+  if(s.key==='sessions'&&r.isActive)buttons.push(<button className="text-button" key="revoke" onClick={()=>setCommand({title:r.currentSession?'Thu hồi phiên hiện tại và đăng xuất':'Thu hồi phiên truy cập',path:`/administration/sessions/${r.id}`,method:'DELETE',fields:[],initial:r})}>Thu hồi</button>);
+  return buttons;
+ };
+ // Commands with no form fields still carry their explicit state change.
+ const actualCommand=command&&command.path.endsWith('/active')?{...command,fields:[{key:'active',label:'Cho phép đăng nhập',type:'boolean' as const,required:true}],initial:{...command.initial,active:!command.initial?.isActive}}:command;
+ return <><div className="page-title"><div><h1>{s.label}</h1><p>{s.key==='due'?'Các mốc quá hạn hoặc đến hạn trong 30 ngày, tối đa 100 mốc gần nhất.':s.key==='balances'?'Số dư tính từ nhập kho và cấp phát. Không sửa trực tiếp số dư.':'Dữ liệu và thao tác theo quyền của tài khoản.'}</p></div><div className="workspace-actions">{s.fields&&has(user,s.permission)&&<button className="button primary" onClick={create}><Icon name="plus"/>Thêm mới</button>}{s.key==='balances'&&has(user,'STOCK_MANAGE')&&<><button className="button primary" onClick={()=>setCommand({title:'Nhập kho vật tư',path:'/stock/receipt',fields:receiptFields})}>Nhập kho</button><button className="button secondary" onClick={()=>setCommand({title:'Cấp phát vật tư',path:'/stock/allocate',fields:allocationFields})}>Cấp phát vật tư</button></>}</div></div>
+  <section className="panel"><div className="panel-heading"><h2>Danh sách {data&&<span className="count">{data.totalItems}</span>}</h2><button className="button secondary compact" onClick={reload}>Tải lại</button></div>
+   {s.search&&<form className="filters" onSubmit={e=>{e.preventDefault();setQ(term);setPage(0);}}><input aria-label="Tìm trong danh sách" placeholder="Tìm theo mã hoặc tên…" value={term} onChange={e=>setTerm(e.target.value)}/><button className="button secondary">Tìm</button></form>}
+   {s.equipmentFilter&&<div className="workspace-equipment-filter"><EntitySelect field={{key:'equipmentId',label:'Lọc theo thiết bị',type:'equipment'}} value={equipment} onChange={v=>{setEquipment(v);setPage(0);}}/></div>}
+   <div className="panel-notice"><ErrorNotice error={error||optionsError}/></div>{!data&&!error?<Loading/>:!data?.items.length?<Empty/>:<Table rows={data.items} columns={s.columns} options={options} actions={s.key==='due'?undefined:action}/>}
+   {data&&!s.array&&<Pagination page={page} pages={data.totalPages} total={data.totalItems} onPage={setPage}/>}</section>
+  {actualCommand&&<CommandForm command={actualCommand} onClose={()=>setCommand(undefined)} onSaved={()=>{if(s.key==='sessions'&&actualCommand.initial?.currentSession)window.dispatchEvent(new Event('session-expired'));saved();}}/>}
+  {detail&&<Detail resource={s} row={detail} options={options} onClose={()=>setDetail(undefined)}/>}
+  {inventory&&<Inventory row={inventory} onClose={()=>{setInventory(undefined);reload();}} onChanged={reload}/>}
+  {members&&<Members row={members} onClose={()=>setMembers(undefined)} onChanged={reload}/>}
+ </>;
+}
+function Profile({user,notify}:{user:User;notify:(s:string)=>void}){
+ const [command,setCommand]=useState<Command>(),[error,setError]=useState<unknown>();
+ async function edit(){try{const profile=await api<Row>('/administration/profile');setCommand({title:'Chỉnh sửa hồ sơ cá nhân',path:'/administration/profile',method:'PUT',initial:profile,fields:[{key:'displayName',label:'Họ tên',required:true},{key:'email',label:'Email',type:'email',required:true},{key:'phone',label:'Điện thoại',max:20},{key:'address',label:'Địa chỉ'}]});}catch(e){setError(e);}}
+ return <><div className="profile-tools"><button className="button secondary" onClick={edit}>Hồ sơ cá nhân</button><button className="button secondary" onClick={()=>setCommand({title:'Đổi mật khẩu và thu hồi các phiên khác',path:'/administration/password',method:'PUT',fields:[{key:'currentPassword',label:'Mật khẩu hiện tại',type:'password',required:true,max:72},{key:'newPassword',label:'Mật khẩu mới',type:'password',min:12,max:72,required:true}]})}>Đổi mật khẩu</button></div><ErrorNotice error={error}/><ResourcePage resource={sessions} user={user} notify={notify}/>{command&&<CommandForm command={command} onClose={()=>setCommand(undefined)} onSaved={()=>{setCommand(undefined);notify('Đã cập nhật tài khoản.');window.dispatchEvent(new Event('profile-updated'));}}/>}</>;
+}
+export function Workspace({page,user,notify}:{page:string;user:User;notify:(s:string)=>void}){
+ const choices=page==='care'?care:page==='assets'?assets.filter(s=>s.key!=='inventories'||has(user,'ASSET_MANAGE')):page==='catalogs'?catalogs:page==='stock'?stock:page==='departments'?[departments]:page==='accounts'?[accounts]:page==='roles'?[roles]:[];
+ const [selected,setSelected]=useState(choices[0]?.key);const resource=choices.find(s=>s.key===selected)||choices[0];
+ if(page==='profile')return <Profile user={user} notify={notify}/>;
+ if(!resource)return <Empty title="Không có dữ liệu phù hợp với quyền truy cập"/>;
+ return <>{choices.length>1&&<nav className="module-tabs" aria-label="Chọn nghiệp vụ">{choices.map(s=><button key={s.key} className={`button ${resource.key===s.key?'primary':'secondary'}`} onClick={()=>setSelected(s.key)}>{s.label}</button>)}</nav>}<ResourcePage key={resource.path} resource={resource} user={user} notify={notify}/></>;
+}

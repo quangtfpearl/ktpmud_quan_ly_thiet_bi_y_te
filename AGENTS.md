@@ -1,5 +1,19 @@
 # Quy ước làm việc trong dự án Quản lý Thiết bị Y tế
 
+## Cập nhật Gateway 01/11/2026 (lượt tiếp theo)
+
+- Người dùng đã yêu cầu triển khai API Gateway sau khi đối chiếu SRC-01; quyết định hoãn Gateway trước đó được thay thế. Đọc `gateway/README.md`, `docs/13-api-gateway.md`, `docs/testing/gateway.md`. Không tự suy ra các thành phần mobile/cache/broker đã được miễn hoặc cần triển khai thêm.
+- Gateway riêng local 8081 → backend 8080, không DB/JWT secret; backend giữ auth/phạm vi/transaction. Mock có đánh dấu, chỉ profile mock, không chạy cloud+mock. Giữ whitelist đường dẫn và không chia sẻ cookie/upstream redirects.
+- Vite proxy mặc định trỏ Gateway 8081; có thể override VITE_API_TARGET khi debug trực tiếp. Root Dockerfile backend giữ nguyên, Gateway có Dockerfile riêng; chưa deploy/push trong lượt này.
+
+## Hiện trạng bổ sung 01/11/2026
+
+- Người dùng đã yêu cầu tiếp tục hoàn thiện mã. Bản 0.2 bổ sung API/UI cho các phân hệ còn thiếu; đọc `docs/12-hoan-thien-nghiep-vu.md` và `docs/testing/nghiep-vu-0.2.md` trước thay đổi. IMPL-13–22 vẫn là mặc định cần review, không tự đóng Q-05/Q-09/Q-10/Q-11/Q-12/Q-16.
+- Link Render cũ đã được người dùng xác nhận sử dụng được. Mã mới chỉ kiểm tra local, chưa commit/push/deploy trong lượt 01/11; không tự sửa/reset Neon.
+- V3 đã áp dụng vào DB demo local ngày 01/11; không sửa V3 nữa. Thêm migration mới khi đổi schema. Giữ 30 bảng nguồn, cộng inventory_items/stock_movements/operation_events.
+- Kho khóa số dư và giữ ledger, không sửa/xóa bút toán. Phiếu duyệt lấy actor từ phiên; kiểm kê snapshot không tự cập nhật tài sản, không sửa kết quả sau đóng. Giữ version và lịch sử.
+- Danh mục quyền server định nghĩa, chỉ ADMIN sửa vai trò/quyền; giữ ít nhất một ADMIN hoạt động. Cấu hình CI mới chưa phải bằng chứng CI đã chạy.
+
 ## Phạm vi và nguồn
 
 - Yêu cầu trực tiếp của người dùng trong phiên làm việc được ưu tiên. Ngày 18/10/2026 người dùng đã yêu cầu code backend rồi làm frontend demo; triển khai cả hai đã được cho phép, không yêu cầu xác nhận lại vì giai đoạn tài liệu cũ.

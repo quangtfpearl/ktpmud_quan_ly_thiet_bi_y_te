@@ -50,6 +50,7 @@ public class EquipmentService {
     @Transactional
     public Map<String,Object> update(CurrentUser user,long id,EquipmentInput input) {
         user.require("EQUIPMENT_WRITE"); var current=get(user,id);
+        if("DA_THANH_LY".equals(current.get("status")))throw ApiException.conflict("Hồ sơ đã thanh lý được giữ nguyên để bảo toàn lịch sử.");
         if(input.version()==null) throw ApiException.bad("Cần gửi version khi cập nhật thiết bị.");
         if(!Objects.equals(current.get("code"),input.code().trim())) throw ApiException.bad("Mã thiết bị không được thay đổi sau khi tạo.");
         if(Db.id(current,"departmentId")!=input.departmentId()) throw ApiException.bad("Đổi khoa phải qua quy trình điều chuyển, không sửa trực tiếp hồ sơ.");
@@ -65,15 +66,20 @@ public class EquipmentService {
     }
     public List<Map<String,Object>> assignees(CurrentUser user,long id) {
         scope.equipment(user,id);
-        return db.list("SELECT u.id,u.display_name,eu.relation_type FROM equipment_users eu JOIN users u ON u.id=eu.user_id WHERE eu.equipment_id=:id ORDER BY u.id",Db.params("id",id));
+        return db.list("SELECT u.id,u.display_name,eu.relation_type FROM equipment_users eu JOIN users u ON u.id=eu.user_id WHERE eu.equipment_id=:id AND eu.ended_at IS NULL ORDER BY u.id",Db.params("id",id));
     }
     @Transactional
     public void assign(CurrentUser user,long id,long target,String relation) {
         user.require("EQUIPMENT_ASSIGN"); scope.equipment(user,id);
+        var eq=db.one("SELECT status FROM equipments WHERE id=:id FOR UPDATE",Db.params("id",id));if("DA_THANH_LY".equals(eq.get("status")))throw ApiException.conflict("Thiết bị đã thanh lý.");
         if(!Set.of("NguoiPhuTrachChinh","KTV_VanHanh").contains(relation)) throw ApiException.bad("Loại quan hệ không hợp lệ.");
         if(db.find("SELECT id FROM users WHERE id=:id AND is_active=true",Db.params("id",target)).isEmpty()) throw ApiException.bad("Người được phân công không tồn tại hoặc đã khóa.");
-        db.update("INSERT INTO equipment_users(equipment_id,user_id,relation_type) VALUES(:equipment,:user,:relation)",Db.params("equipment",id,"user",target,"relation",relation));
+        if(db.scalar("SELECT count(*) FROM equipment_users WHERE equipment_id=:id AND user_id=:user AND ended_at IS NULL",Db.params("id",id,"user",target))>0)throw ApiException.conflict("Người dùng đã được phân công cho thiết bị. Kết thúc phân công cũ trước khi thay đổi.");
+        if(relation.equals("NguoiPhuTrachChinh"))db.update("UPDATE equipment_users SET ended_at=now() WHERE equipment_id=:id AND relation_type='NguoiPhuTrachChinh' AND ended_at IS NULL",Db.params("id",id));
+        db.update("INSERT INTO equipment_users(equipment_id,user_id,relation_type) VALUES(:equipment,:user,:relation) ON CONFLICT(equipment_id,user_id) DO UPDATE SET relation_type=EXCLUDED.relation_type,ended_at=NULL",Db.params("equipment",id,"user",target,"relation",relation));
+        db.update("INSERT INTO operation_events(entity_type,entity_id,action,actor_id,detail) VALUES('equipment',:id,'ASSIGNED',:actor,:detail)",Db.params("id",id,"actor",user.id(),"detail","Người dùng #"+target+": "+relation));
     }
+    @Transactional public void unassign(CurrentUser user,long id,long target){user.require("EQUIPMENT_ASSIGN");scope.equipment(user,id);db.one("SELECT id FROM equipments WHERE id=:id FOR UPDATE",Db.params("id",id));if(db.update("UPDATE equipment_users SET ended_at=now() WHERE equipment_id=:id AND user_id=:target AND ended_at IS NULL",Db.params("id",id,"target",target))!=1)throw ApiException.missing();db.update("INSERT INTO operation_events(entity_type,entity_id,action,actor_id,detail) VALUES('equipment',:id,'UNASSIGNED',:actor,:detail)",Db.params("id",id,"actor",user.id(),"detail","Người dùng #"+target));}
     private Map<String,Object> parameters(EquipmentInput i) {
         return Db.params("code",i.code().trim(),"title",i.title().trim(),"department",i.departmentId(),"device",i.deviceId(),"model",i.model(),"serial",i.serial(),"asset",i.assetType(),"manufacturer",i.manufacturer(),"origin",i.origin(),"qr",i.qrCode(),"importPrice",i.importPrice(),"firstValue",i.firstValue(),"presentValue",i.presentValue(),"risk",i.riskLevel(),"unit",i.unitId(),"provider",i.providerId(),"project",i.projectId());
     }

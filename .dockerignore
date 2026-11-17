@@ -1,6 +1,12 @@
 # Allow only the inputs required by Dockerfile. No local secret, DB, Git or report enters the build context.
 **
 !Dockerfile
+!gateway/
+!gateway/pom.xml
+!gateway/Dockerfile
+!gateway/src/
+!gateway/src/main/
+!gateway/src/main/**
 !backend/
 !backend/pom.xml
 !backend/src/

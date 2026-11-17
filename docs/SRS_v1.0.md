@@ -1,5 +1,9 @@
 # Đặc tả yêu cầu hệ thống Quản lý Thiết bị Y tế
 
+**Cập nhật Gateway tiếp theo 01/11/2026:** COURSE-10/T01-10 có module Gateway MVC, routing thật và fixture mock riêng theo [IMPL-23–28](13-api-gateway.md). Hợp đồng nghiệp vụ FR-01–28 giữ nguyên; NFR-01/02/06 được kiểm tra thêm qua Gateway. Quyết định hoãn trước đây được thay thế theo yêu cầu trực tiếp, chưa coi toàn bộ checklist môn học đã nghiệm thu.
+
+**Cập nhật triển khai 01/11/2026:** FR-02–04, FR-07 và FR-12–28 đã có API/giao diện theo [IMPL-13–22](12-hoan-thien-nghiep-vu.md). Phạm vi không đổi; các mặc định duyệt, kiểm kê, kho, lịch kỹ thuật là lựa chọn thực thi cần review, chưa phải yêu cầu được giảng viên/bệnh viện chốt. Bộ quyền là danh mục do server định nghĩa; UI cho gán quyền vào vai trò, không tạo mã quyền tùy ý không có handler. Các trạng thái chưa triển khai/chưa chạy trong baseline cũ bên dưới được đối chiếu với [bằng chứng mới](testing/nghiep-vu-0.2.md), không tự chuyển mọi TC thành đạt. NFR-04 vẫn TBD, Gateway hoãn và bộ tài liệu vẫn là dự thảo.
+
 Phiên bản tài liệu: 1.0 dự thảo chuẩn bị ngày 12/10/2026, cập nhật phạm vi ngày 18/10. Chưa được giảng viên nghiệm thu. Tên file giữ theo SRC-01; không biểu thị tài liệu đã hoàn chỉnh theo tiêu chuẩn.
 
 Sau yêu cầu bắt đầu backend ngày 18/10, FR-01–FR-11 có bản triển khai đầu tiên với các mặc định [IMPL](09-backend-dot-1.md). Token đợt này truyền qua header/JSON, không phải cookie. Một yêu cầu mở/thiết bị, một phiếu/yêu cầu, đổi trạng thái theo IMPL-06/07 là lựa chọn demo chưa được nghiệp vụ ngoài nhóm xác nhận. Kết quả thật xem [test report](testing/backend-dot-1.md); các đoạn “chưa chạy” bên dưới mô tả baseline đặc tả ban đầu, không thay cho cập nhật này.

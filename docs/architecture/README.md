@@ -1,5 +1,9 @@
 # Kiến trúc đề xuất và lựa chọn giao diện
 
+**Cập nhật Gateway 01/11/2026:** đã thêm container ứng dụng `gateway/`, frontend → Gateway :8081 → backend :8080 → DB. Xem [sơ đồ và IMPL-23–28](../13-api-gateway.md). Backend giữ JWT/phạm vi khoa; mock riêng không có DB. Các sơ đồ/ghi chú hoãn cũ bên dưới là baseline, không thay trạng thái mới. Chưa deploy Gateway online.
+
+**Hiện trạng 01/11/2026:** ứng dụng vẫn là một Spring Boot/JDBC backend và React/TypeScript frontend, phục vụ chung origin khi đóng gói. Đã bổ sung package `care`, `asset`, `stock`, dịch vụ quản trị/catalog cùng frontend `features/workspace`; không tạo microservices/broker/cache. V3 giữ 30 bảng nguồn, thêm chi tiết kiểm kê, ledger kho và sự kiện nghiệp vụ. Token thực tế vẫn qua Bearer/JSON ở bộ nhớ frontend, không dùng cookie. [IMPL-13–22](../12-hoan-thien-nghiep-vu.md) quy định khóa/version và trạng thái. Các đề xuất cookie hoặc cấu trúc tương lai bên dưới thuộc bản chuẩn bị cũ, không mô tả lựa chọn hiện hành. Gateway tiếp tục hoãn.
+
 Trạng thái: kiến trúc đích để review; hiện có backend và frontend demo, chưa có xác nhận nghiệp vụ ngoài nhóm. Phạm vi theo [MVP](../02-pham-vi-mvp.md); nguồn công nghệ là SRC-02, yêu cầu C4/API Gateway là SRC-01.
 
 **Cập nhật frontend:** người dùng yêu cầu làm giao diện demo; agent chọn React 19.3.1/TypeScript/Vite, module theo feature và HTTP client chung. Lựa chọn thực thi ở [FE-01–FE-07](../10-frontend-demo.md) thay các đoạn “React chưa chọn” trong lịch sử đề xuất bên dưới. Browser → frontend local :5173 → proxy `/api` → backend :8080 → PostgreSQL :54329. Proxy local không phải Gateway. Frontend không kết nối trực tiếp DB; token chỉ trong bộ nhớ, refresh single-flight. Khi triển khai thật còn cần máy chủ tệp tĩnh/HTTPS và cấu hình routing.

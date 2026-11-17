@@ -1,5 +1,9 @@
 # Kế hoạch Sprint và công việc
 
+**Gateway 01/11/2026:** theo yêu cầu tiếp theo đã triển khai phần khung/routing/mock của T01-10; thêm module vào kiểm thử/đóng gói và CI. Xem [Gateway](13-api-gateway.md). Chưa chạy CI trên GitHub, chưa deploy Gateway; T01-10 không tự đóng phần nghiệm thu các thành phần khác của môn học.
+
+**Cập nhật 01/11/2026:** đã triển khai phần mã nghiệp vụ cho US-13–US-29: quản trị/khoa/danh mục, kỹ thuật, tài sản và kho. T04/T05 có mã và bằng chứng kiểm chứng local; chưa đóng các việc review nghiệp vụ, UML/DFD/ERD/bộ hồ sơ và nghiệm thu. T01-10 đã có cấu hình CI nhưng chưa chạy GitHub; Gateway vẫn hoãn. Đợt tiếp theo ưu tiên nhóm review quy tắc, thử bản 0.2, cập nhật báo cáo và triển khai sau sao lưu. Xem [chi tiết](12-hoan-thien-nghiep-vu.md); lịch tương đối cũ bên dưới không trở thành deadline mới.
+
 Trạng thái cập nhật 18/10/2026: nhóm đã xác nhận có 3 người, một người báo cáo, người dùng backend và một người frontend; cả nhóm chưa biết code. Mốc gần nhất là nộp Word tối 19/10/2026; báo cáo quá trình tuần sau chưa có ngày. Xem [kế hoạch ưu tiên hiện hành](08-ke-hoach-nop-bao-cao-va-demo.md).
 
 Sau yêu cầu code backend: T01-07 đã có migration 30 bảng chạy trên DB sạch, T01-09 có OpenAPI tự sinh, T02/T03 có triển khai/test đầu tiên. Chưa đóng toàn bộ các việc này vì còn phần review/spec/tài liệu, và T01-10 Gateway/CI chưa thực hiện. Đối chiếu [bằng chứng backend](09-backend-dot-1.md) cùng [test report](testing/backend-dot-1.md), không tự đánh dấu mọi T hoàn thành từ sự tồn tại của mã.

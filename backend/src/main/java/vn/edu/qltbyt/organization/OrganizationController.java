@@ -15,6 +15,9 @@ public class OrganizationController {
     private final OrganizationService service;
     public OrganizationController(OrganizationService service) { this.service=service; }
     public record Membership(@NotNull @Positive Long userId,@NotNull LocalDate startedOn) {}
+    public record EndMembership(@NotNull LocalDate endedOn) {}
+    @GetMapping("/{id}/members") public List<Map<String,Object>> members(@AuthenticationPrincipal CurrentUser user,@PathVariable @Positive long id){return service.members(user,id);}
+    @PutMapping("/{id}/members/{member}/end") @ResponseStatus(HttpStatus.NO_CONTENT) public void end(@AuthenticationPrincipal CurrentUser user,@PathVariable @Positive long id,@PathVariable @Positive long member,@Valid @RequestBody EndMembership input){service.end(user,id,member,input.endedOn());}
     @GetMapping public List<Map<String,Object>> list(@AuthenticationPrincipal CurrentUser user) { return service.departments(user); }
     @PostMapping @ResponseStatus(HttpStatus.CREATED) public Map<String,Object> create(@AuthenticationPrincipal CurrentUser user,@Valid @RequestBody OrganizationService.DepartmentInput input) { return service.create(user,input); }
     @PutMapping("/{id}") public Map<String,Object> update(@AuthenticationPrincipal CurrentUser user,@PathVariable @Positive long id,@Valid @RequestBody OrganizationService.DepartmentInput input) { return service.update(user,id,input); }

@@ -1,5 +1,29 @@
 # Ma trận truy vết yêu cầu dự thảo
 
+## Bổ sung Gateway 01/11/2026
+
+COURSE-10/T01-10 → US-GW-01 → TC-GW-01–04 trong [đặc tả Gateway](13-api-gateway.md) → `gateway/src/main/java/vn/edu/qltbyt/gateway` → `GatewayIntegrationTest` / `MockIntegrationTest`, ca CORS `allowsExplicitLocalGatewayOriginWithoutOpeningCorsToOtherSites` và E2E với E2E_BASE_URL cổng 8081. Xem [kết quả](testing/gateway.md). NFR-01/02/06 giữ đích kiểm chứng, không đổi mã yêu cầu nghiệp vụ. Khung đã có không có nghĩa mọi phần của T01-10 hoặc môn học được nghiệm thu; CI/online có trạng thái riêng.
+
+## Bằng chứng triển khai bản 0.2
+
+Cập nhật ngày 01/11/2026. Tất cả tên test dưới đây nằm trong `backend/src/test/java/vn/edu/qltbyt/BackendIntegrationTest.java`; giao diện bổ sung ở `frontend/src/features/workspace` và `equipment/Assignees.tsx`. Các TC cũ giữ nguyên ID, kết quả tổng hợp và giới hạn ở [kiểm chứng 0.2](testing/nghiep-vu-0.2.md). Bảng này liên kết nhóm yêu cầu với bằng chứng, không tuyên bố mọi Scenario đã được tự động hóa.
+
+| FR | Story / UC / TC hiện có | Mã bổ sung | Bằng chứng |
+|---|---|---|---|
+| FR-02, FR-27 | US-03, US-28; UC-03, UC-28; TC-05/06, TC-55/56 | identity/AdministrationService, UserService | roleChangesRequireAdminAndPreserveTheLastAdministrator; rolePermissionChangesApplyToExistingSessions; E2E administration forms |
+| FR-03, FR-28 | US-04, US-29; UC-04, UC-29; TC-07/08, TC-57/58 | organization/OrganizationService | catalogsProtectVersionsAndDepartmentHierarchyCannotCycle; endingMembershipRemovesScopeWithoutDeletingEmploymentHistory |
+| FR-04, FR-17, FR-24, FR-25 | US-05, US-18, US-25/26; UC tương ứng; TC-09/10, TC-35/36, TC-49–52 | catalog/CatalogService | providerGroupsAndProjectReferencesSurviveEquipmentReads; catalogsProtectVersionsAndDepartmentHierarchyCannotCycle; E2E vật tư |
+| FR-07 | US-08/UC-08, TC-15/16 | equipment/EquipmentService, Assignees.tsx | validatesDepartmentMembershipAssignmentsAndCatalogAccess; giữ ràng buộc phân công trùng, thêm kết thúc và sự kiện |
+| FR-12–15 | US-13–16, UC-13–16, TC-25–32 | care/CareService, CareController | recordsCareSchedulesExecutionsAndInspectionsWithScopeAndVersions; E2E kế hoạch, nhật ký và kiểm định |
+| FR-16 | US-17/UC-17, TC-33/34 | asset/AssetService | transfersAtomicallyAndRejectsStaleAndOpenRepairChanges; E2E duyệt điều chuyển |
+| FR-18, FR-20 | US-19, US-21; UC-19/21; TC-37/38, TC-41/42 | asset/AssetService | procurementUsesPrincipalAndDepartmentAndLiquidationKeepsHistory; E2E staff lập phiếu và không tự duyệt |
+| FR-19 | US-20/UC-20, TC-39/40 | inventory_items, asset/AssetService | inventoryRequiresEveryItemAndBecomesImmutableOnClose; E2E từng thiết bị và đóng đợt |
+| FR-21–23 | US-22–24, UC-22–24, TC-43–48 | stock/StockService, stock_movements | stockRetriesAreIdempotentAndConcurrentAllocationsCannotOverdraw; stockRejectsChangedIdempotencyPayloadAndInvalidTargetsWithoutChangingBalance; E2E nhập/cấp |
+| FR-26, NFR-02 | US-27/UC-27, TC-53/54 | identity/AdministrationService | sessionsArePrivateAndRevocationImmediatelyInvalidatesAccess; passwordChangeChecksOldPasswordAndRevokesOtherDevicesOnly |
+| NFR-01/03/06 | Mọi luồng mới | DomainSupport, V3, scripts, CI | Quyền/phạm vi/version, kho đồng thời, đóng kiểm kê; upgradesVersionTwoSchemaWithoutLosingExistingUsersAndRoleGrants; build JAR. CI chưa chạy GitHub, chưa có đo tải/NFR định lượng |
+
+Quy tắc triển khai được mô tả tại [IMPL-13–22](12-hoan-thien-nghiep-vu.md). Các trạng thái cũ phía dưới là baseline trước mở rộng, không thay cập nhật có ngày này. SRS và RTM vẫn là dự thảo.
+
 Nguồn và phạm vi xem [SRS](SRS_v1.0.md) và [MVP](02-pham-vi-mvp.md). Phạm vi đủ 7 phân hệ do người dùng chọn ngày 18/10; BR/UR/FR chi tiết và quy tắc dưới đây còn là đề xuất. Backend đợt 1 có mã và kết quả kiểm thử theo bảng bằng chứng ngay dưới; các hàng kế hoạch cũ chưa được đồng loạt chuyển thành đạt. Mã UC thể hiện đích đặc tả, không tuyên bố tất cả UC đã được viết.
 
 **Cập nhật triển khai 18/10:** phần ghi “chưa chạy” ở các hàng cũ là trạng thái của kế hoạch trước khi code. FR-01–FR-11 đã có triển khai đầu tiên trong `backend/src/main/java/vn/edu/qltbyt`; xem bảng bằng chứng dưới đây và [test report](testing/backend-dot-1.md). Chưa đánh dấu trọn vẹn mọi Story/TC đạt hoặc các FR-12–FR-28 hoàn thành.

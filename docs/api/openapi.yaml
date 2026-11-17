@@ -1,15 +1,45 @@
 openapi: 3.0.1
 info:
-  title: Quản lý Thiết bị Y tế — Backend đợt 1
-  description: "API tài khoản, khoa, danh mục, thiết bị và sửa chữa. Chưa hoàn thà\
-    nh toàn bộ 7 phân hệ."
-  version: 0.1.0
+  title: Quản lý Thiết bị Y tế — API đồ án
+  description: "API quản trị, khoa phòng, danh mục, thiết bị, sửa chữa, bảo trì/kiể\
+    m định, tài sản và kho. Các quy tắc đồ án đang dùng được ghi tại docs/12-hoan-thien-nghiep-vu.md;\
+    \ chưa coi là nghiệm thu nghiệp vụ bệnh viện."
+  version: 0.2.0
 servers:
 - url: http://127.0.0.1:8080
   description: Generated server url
 security:
 - bearerAuth: []
 paths:
+  /api/v1/stock/balances/{category}/threshold:
+    put:
+      tags:
+      - stock-controller
+      operationId: threshold
+      parameters:
+      - name: category
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
   /api/v1/equipments/{id}:
     get:
       tags:
@@ -90,6 +120,282 @@ paths:
                 type: object
                 additionalProperties:
                   type: object
+  /api/v1/departments/{id}/members/{member}/end:
+    put:
+      tags:
+      - organization-controller
+      operationId: end
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      - name: member
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EndMembership"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v1/care/{kind}/{id}:
+    put:
+      tags:
+      - care-controller
+      operationId: update_2
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/assets/inventories/{id}/items/{item}:
+    put:
+      tags:
+      - asset-controller
+      operationId: check
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: item
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v1/administration/roles/{id}:
+    put:
+      tags:
+      - administration-controller
+      operationId: role
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/administration/profile:
+    get:
+      tags:
+      - administration-controller
+      operationId: profile
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+    put:
+      tags:
+      - administration-controller
+      operationId: profile_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/administration/password:
+    put:
+      tags:
+      - administration-controller
+      operationId: password
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v1/administration/catalogs/{kind}/{id}:
+    put:
+      tags:
+      - catalog-management-controller
+      operationId: update_3
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/administration/catalogs/providers/{id}/categories:
+    get:
+      tags:
+      - catalog-management-controller
+      operationId: categories
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type: object
+    put:
+      tags:
+      - catalog-management-controller
+      operationId: categories_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v1/administration/accounts/{id}/roles:
+    put:
+      tags:
+      - administration-controller
+      operationId: roles
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "204":
+          description: No Content
   /api/v1/users:
     get:
       tags:
@@ -125,11 +431,70 @@ paths:
                 type: object
                 additionalProperties:
                   type: object
+  /api/v1/stock/{kind}:
+    get:
+      tags:
+      - stock-controller
+      operationId: list_1
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultMapStringObject"
+    post:
+      tags:
+      - stock-controller
+      operationId: move
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
   /api/v1/repair-requests:
     get:
       tags:
       - repair-controller
-      operationId: list_1
+      operationId: list_2
       parameters:
       - name: status
         in: query
@@ -232,7 +597,7 @@ paths:
     get:
       tags:
       - equipment-controller
-      operationId: list_2
+      operationId: list_3
       parameters:
       - name: q
         in: query
@@ -345,7 +710,7 @@ paths:
     get:
       tags:
       - organization-controller
-      operationId: list_3
+      operationId: list_4
       responses:
         "200":
           description: OK
@@ -377,6 +742,30 @@ paths:
                 additionalProperties:
                   type: object
   /api/v1/departments/{id}/members:
+    get:
+      tags:
+      - organization-controller
+      operationId: members
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type: object
     post:
       tags:
       - organization-controller
@@ -399,6 +788,100 @@ paths:
       responses:
         "204":
           description: No Content
+  /api/v1/care/{kind}:
+    get:
+      tags:
+      - care-controller
+      operationId: list_5
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: equipmentId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultMapStringObject"
+    post:
+      tags:
+      - care-controller
+      operationId: create_4
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/care/maintenances/{id}/logs:
+    post:
+      tags:
+      - care-controller
+      operationId: log
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
   /api/v1/auth/refresh:
     post:
       tags:
@@ -445,6 +928,234 @@ paths:
               schema:
                 $ref: "#/components/schemas/TokenResponse"
       security: []
+  /api/v1/assets/{kind}:
+    get:
+      tags:
+      - asset-controller
+      operationId: list_6
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultMapStringObject"
+    post:
+      tags:
+      - asset-controller
+      operationId: create_5
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/assets/{kind}/{id}/{action}:
+    post:
+      tags:
+      - asset-controller
+      operationId: decide
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/assets/inventories/{id}/close:
+    post:
+      tags:
+      - asset-controller
+      operationId: close
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/administration/roles:
+    get:
+      tags:
+      - administration-controller
+      operationId: roles_1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type: object
+    post:
+      tags:
+      - administration-controller
+      operationId: role_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/administration/catalogs/{kind}:
+    get:
+      tags:
+      - catalog-management-controller
+      operationId: list_7
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultMapStringObject"
+    post:
+      tags:
+      - catalog-management-controller
+      operationId: create_6
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
   /api/v1/users/{id}/active:
     patch:
       tags:
@@ -528,6 +1239,55 @@ paths:
                 type: object
                 additionalProperties:
                   type: object
+  /api/v1/care/maintenance-logs:
+    get:
+      tags:
+      - care-controller
+      operationId: logs
+      parameters:
+      - name: equipmentId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultMapStringObject"
+  /api/v1/care/due:
+    get:
+      tags:
+      - care-controller
+      operationId: due
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type: object
   /api/v1/auth/me:
     get:
       tags:
@@ -542,6 +1302,229 @@ paths:
                 type: object
                 additionalProperties:
                   type: object
+  /api/v1/assets/{kind}/{id}:
+    get:
+      tags:
+      - asset-controller
+      operationId: get_2
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/assets/{kind}/{id}/events:
+    get:
+      tags:
+      - asset-controller
+      operationId: events
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type: object
+  /api/v1/assets/inventories/{id}/items:
+    get:
+      tags:
+      - asset-controller
+      operationId: items
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultMapStringObject"
+  /api/v1/administration/sessions:
+    get:
+      tags:
+      - administration-controller
+      operationId: sessions
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type: object
+  /api/v1/administration/permissions:
+    get:
+      tags:
+      - administration-controller
+      operationId: permissions
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type: object
+  /api/v1/administration/people:
+    get:
+      tags:
+      - administration-controller
+      operationId: people
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultMapStringObject"
+  /api/v1/administration/accounts:
+    get:
+      tags:
+      - administration-controller
+      operationId: accounts
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultMapStringObject"
+  /api/v1/equipments/{id}/assignees/{target}:
+    delete:
+      tags:
+      - equipment-controller
+      operationId: unassign
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      - name: target
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+  /api/v1/administration/sessions/{id}:
+    delete:
+      tags:
+      - administration-controller
+      operationId: revoke
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
 components:
   schemas:
     EquipmentInput:
@@ -638,6 +1621,23 @@ components:
           maxLength: 20
           minLength: 0
           type: string
+        parentDepartmentId:
+          type: integer
+          format: int64
+        managerUserId:
+          type: integer
+          format: int64
+        version:
+          type: integer
+          format: int64
+    EndMembership:
+      required:
+      - endedOn
+      type: object
+      properties:
+        endedOn:
+          type: string
+          format: date
     CreateUser:
       required:
       - displayName

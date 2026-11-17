@@ -1,7 +1,7 @@
 export type User = { id: number; username: string; displayName?: string; roles: string[]; permissions: string[] };
 export type Page<T> = { items: T[]; page: number; size: number; totalItems: number; totalPages: number };
 export type Named = { id: number; name: string; code?: string };
-export type Catalogs = { deviceTypes: Named[]; units: Named[]; providers: Named[] };
+export type Catalogs = { deviceTypes: Named[]; units: Named[]; providers: Named[];projects:Named[] };
 export type Equipment = {
   id: number; code: string; title: string; departmentId: number; departmentName: string;
   deviceId: number; deviceName: string; status: string; version: number;
