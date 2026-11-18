@@ -98,6 +98,8 @@ Hoặc chỉ gửi equipmentId thay departmentId; không gửi cả hai. Nhập 
 
 `GET/PUT /administration/profile`: displayName, email, phone, address. `PUT /administration/password`: currentPassword và newPassword, tối thiểu 12 và tối đa 72 byte UTF-8; thu hồi phiên khác. `GET /administration/sessions`, `DELETE /administration/sessions/{id}` chỉ cho chủ tài khoản, không trả token/hash.
 
+`PUT /administration/accounts/{id}/password` dành riêng cho ADMIN có quyền USER_MANAGE, nhận `newPassword` từ 12 ký tự và tối đa 72 byte UTF-8. Trả 204 khi thành công và thu hồi toàn bộ access/refresh session của tài khoản đích, kể cả khi quản trị viên đặt lại mật khẩu của mình. Thao tác lưu sự kiện PASSWORD_RESET, giữ vai trò và trạng thái khóa của tài khoản. Mật khẩu và token không được ghi vào log hoặc sự kiện.
+
 `GET/POST /departments`, `PUT /departments/{id}` bổ sung parentDepartmentId, managerUserId và version. `GET/POST /departments/{id}/members`; thêm userId, startedOn. `PUT /departments/{id}/members/{memberId}/end` nhận endedOn (ngày cuối vẫn thuộc phạm vi). `GET/POST /equipments/{id}/assignees`, `DELETE /equipments/{id}/assignees/{userId}` để kết thúc phân công, không xóa lịch sử sự kiện.
 
 Lỗi: 400 dữ liệu sai; 401 phiên hết/không hợp lệ; 403 thiếu quyền; 404 ngoài phạm vi/không tìm thấy; 409 trùng, stale version hoặc sai trạng thái. Sau 409 cần tải lại dữ liệu và kiểm tra trước khi gửi lại, không tự tăng version để ép lưu.

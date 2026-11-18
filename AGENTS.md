@@ -1,5 +1,10 @@
 # Quy ước làm việc trong dự án Quản lý Thiết bị Y tế
 
+## Cập nhật mật khẩu tài khoản online 18/11/2026
+
+- Người dùng yêu cầu đồng bộ mật khẩu tất cả tài khoản online. Có thêm `PUT /api/v1/administration/accounts/{id}/password`, chỉ ADMIN có USER_MANAGE được gọi. Endpoint nhận newPassword, thu hồi toàn bộ phiên của tài khoản đích, giữ vai trò/trạng thái khóa và ghi PASSWORD_RESET không chứa secret.
+- Mật khẩu tài khoản đã tạo cần cập nhật qua API. Biến APP_DEMO_PASSWORD chỉ dùng khi seed DB mới. Tệp `.runtime/render-secrets.txt` được bỏ qua bởi Git và lưu cấu hình demo theo yêu cầu người dùng.
+
 ## Cập nhật Gateway 01/11/2026 (lượt tiếp theo)
 
 - Người dùng đã yêu cầu triển khai API Gateway sau khi đối chiếu SRC-01; quyết định hoãn Gateway trước đó được thay thế. Đọc `gateway/README.md`, `docs/13-api-gateway.md`, `docs/testing/gateway.md`. Không tự suy ra các thành phần mobile/cache/broker đã được miễn hoặc cần triển khai thêm.

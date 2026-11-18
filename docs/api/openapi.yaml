@@ -373,6 +373,47 @@ paths:
       responses:
         "204":
           description: No Content
+  /api/v1/administration/accounts/{id}/password:
+    put:
+      tags:
+      - administration-controller
+      summary: Dat lai mat khau tai khoan va thu hoi tat ca phien
+      description: Requires ADMIN role and USER_MANAGE permission.
+      operationId: resetPassword
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - newPassword
+              properties:
+                newPassword:
+                  type: string
+                  format: password
+                  writeOnly: true
+                  minLength: 12
+                  maxLength: 72
+                  description: At most 72 UTF-8 bytes.
+      responses:
+        "204":
+          description: Password changed and all account sessions revoked.
+        "400":
+          description: Invalid password.
+        "401":
+          description: Authentication required.
+        "403":
+          description: ADMIN and USER_MANAGE required.
+        "404":
+          description: Account not found.
   /api/v1/administration/accounts/{id}/roles:
     put:
       tags:

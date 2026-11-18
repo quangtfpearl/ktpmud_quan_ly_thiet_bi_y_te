@@ -337,6 +337,41 @@ class BackendIntegrationTest {
         assertThat(call(HttpMethod.GET,"/api/v1/auth/me",null,first).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(http.postForEntity("/api/v1/auth/login",Map.of("username",username,"password",newPassword),Map.class).getStatusCode()).isEqualTo(HttpStatus.OK);
     }
+    @Test void adminPasswordResetRevokesAllSessionsAndPreservesRolesAndAccountStatus(){
+        String admin=token("admin"),username="reset-"+UUID.randomUUID();
+        Map account=created("/api/v1/users",Map.of("username",username,"displayName","Password reset test","email",username+"@example.test","password",PASSWORD,"roles",List.of("DEPARTMENT_STAFF")),admin);
+        Map first=login(username),second=login(username);
+        String route="/api/v1/administration/accounts/"+key(account)+"/password";
+        String next="New-Password-For-Reset-2026";
+        assertThat(call(HttpMethod.PUT,route,Map.of("newPassword",next),admin).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        for(Map session:List.of(first,second)){
+            assertThat(call(HttpMethod.GET,"/api/v1/auth/me",null,(String)session.get("accessToken")).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(http.postForEntity("/api/v1/auth/refresh",Map.of("refreshToken",session.get("refreshToken")),Map.class).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        }
+        assertThat(http.postForEntity("/api/v1/auth/login",Map.of("username",username,"password",PASSWORD),Map.class).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        Map signedIn=http.postForEntity("/api/v1/auth/login",Map.of("username",username,"password",next),Map.class).getBody();
+        assertThat((Map)signedIn.get("user")).containsEntry("username",username);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_roles WHERE user_id=?",Integer.class,key(account))).isEqualTo(1);
+        assertThat(call(HttpMethod.PATCH,"/api/v1/users/"+key(account)+"/active",Map.of("active",false),admin).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(call(HttpMethod.PUT,route,Map.of("newPassword",PASSWORD),admin).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(jdbc.queryForObject("SELECT is_active FROM users WHERE id=?",Boolean.class,key(account))).isFalse();
+    }
+    @Test void passwordResetRequiresAdminAndRejectsInvalidPasswordsWithoutRevokingSessions(){
+        String admin=token("admin"),username="reset-access-"+UUID.randomUUID();
+        Map account=created("/api/v1/users",Map.of("username",username,"displayName","Reset permissions test","email",username+"@example.test","password",PASSWORD,"roles",List.of("DEPARTMENT_STAFF")),admin);
+        String user=token(username),route="/api/v1/administration/accounts/"+key(account)+"/password";
+        assertThat(call(HttpMethod.PUT,route,Map.of("newPassword",PASSWORD),null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(call(HttpMethod.PUT,route,Map.of("newPassword",PASSWORD),user).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        long permission=jdbc.queryForObject("SELECT id FROM permissions WHERE name='USER_MANAGE'",Long.class);
+        Map role=created("/api/v1/administration/roles",Map.of("name","RESET_"+UUID.randomUUID().toString().replace("-","").toUpperCase(),"permissionIds",List.of(permission)),admin);
+        assertThat(call(HttpMethod.PUT,"/api/v1/administration/accounts/"+key(account)+"/roles",Map.of("roleIds",List.of(key(role))),admin).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(call(HttpMethod.PUT,route,Map.of("newPassword",PASSWORD),user).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        for(Map<String,Object> invalid:List.<Map<String,Object>>of(Map.of(),Map.of("newPassword","short"),Map.of("newPassword","ấ".repeat(30)))){
+            assertThat(call(HttpMethod.PUT,route,invalid,admin).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+        assertThat(call(HttpMethod.PUT,"/api/v1/administration/accounts/999999999/password",Map.of("newPassword",PASSWORD),admin).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(call(HttpMethod.GET,"/api/v1/auth/me",null,user).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
     @Test void upgradesVersionTwoSchemaWithoutLosingExistingUsersAndRoleGrants() throws Exception{
         String url=POSTGRES.getJdbcUrl("postgres","postgres");
         org.flywaydb.core.Flyway.configure().dataSource(url,"postgres","").schemas("upgrade_probe").defaultSchema("upgrade_probe").target("2").load().migrate();

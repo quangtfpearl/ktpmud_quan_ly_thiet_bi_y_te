@@ -65,4 +65,21 @@ public class AdministrationService {
         var other=db.list("SELECT id FROM user_devices WHERE user_id=:user AND id<>:current AND is_active=true ORDER BY id FOR UPDATE",Db.params("user",u.id(),"current",u.sessionId()));
         for(var device:other)revoke(u,Db.id(device,"id"));
     }
+    @Transactional
+    public void resetPassword(CurrentUser actor, long userId, Map<String,Object> body) {
+        admin(actor);
+        String next = new Input(body).secret("newPassword");
+        if (next.length() < 12 || next.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw ApiException.bad("Mật khẩu mới cần 12–72 byte UTF-8.");
+        }
+        var parameters = Db.params("id", userId);
+        db.one("SELECT id FROM users WHERE id=:id FOR NO KEY UPDATE", parameters);
+        // Refresh takes device locks before token locks. Reset uses the same order.
+        db.list("SELECT id FROM user_devices WHERE user_id=:id ORDER BY id FOR UPDATE", parameters);
+        db.update("UPDATE users SET password=:password,updated_at=now() WHERE id=:id",
+            Db.params("id", userId, "password", passwords.encode(next)));
+        db.update("UPDATE user_devices SET is_active=false,revoked_at=coalesce(revoked_at,now()) WHERE user_id=:id", parameters);
+        db.update("UPDATE auth_refresh_tokens SET revoked_at=coalesce(revoked_at,now()),revoked_reason=coalesce(revoked_reason,'ADMIN_PASSWORD_RESET') WHERE user_id=:id", parameters);
+        domain.event(actor, "users", userId, "PASSWORD_RESET", null);
+    }
 }

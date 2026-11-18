@@ -9,6 +9,12 @@ public class AdministrationController {
     @GetMapping("/accounts") public PageResult<Map<String,Object>> accounts(@AuthenticationPrincipal CurrentUser u,@RequestParam(required=false) String q,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){return service.people(u,q,page,size,true);}
     @GetMapping("/people") public PageResult<Map<String,Object>> people(@AuthenticationPrincipal CurrentUser u,@RequestParam(required=false) String q,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){return service.people(u,q,page,size,false);}
     @PutMapping("/accounts/{id}/roles") @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT) public void roles(@AuthenticationPrincipal CurrentUser u,@PathVariable long id,@RequestBody Map<String,Object> body){service.userRoles(u,id,body);}
+    @PutMapping("/accounts/{id}/password")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void resetPassword(@AuthenticationPrincipal CurrentUser user, @PathVariable long id,
+                              @RequestBody Map<String,Object> body) {
+        service.resetPassword(user, id, body);
+    }
     @GetMapping("/roles") public List<Map<String,Object>> roles(@AuthenticationPrincipal CurrentUser u){return service.roles(u);}
     @GetMapping("/permissions") public List<Map<String,Object>> permissions(@AuthenticationPrincipal CurrentUser u){return service.permissions(u);}
     @PostMapping("/roles") @ResponseStatus(org.springframework.http.HttpStatus.CREATED) public Map<String,Object> role(@AuthenticationPrincipal CurrentUser u,@RequestBody Map<String,Object> body){return service.role(u,null,body);}

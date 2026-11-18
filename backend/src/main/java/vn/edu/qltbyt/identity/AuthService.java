@@ -32,7 +32,7 @@ public class AuthService {
     @Transactional
     public TokenResponse login(String username, String password, String deviceName) {
         if (password.getBytes(StandardCharsets.UTF_8).length>72) throw ApiException.unauthenticated();
-        var found=db.find("SELECT id, password, is_active FROM users WHERE lower(username)=lower(:username)", Db.params("username", username));
+        var found=db.find("SELECT id, password, is_active FROM users WHERE lower(username)=lower(:username) FOR NO KEY UPDATE", Db.params("username", username));
         boolean valid=passwords.matches(password, found.map(row -> (String)row.get("password")).orElse(dummyHash));
         if (!valid || found.isEmpty() || !Boolean.TRUE.equals(found.get().get("isActive"))) throw ApiException.unauthenticated();
         long userId=Db.id(found.get(),"id");
