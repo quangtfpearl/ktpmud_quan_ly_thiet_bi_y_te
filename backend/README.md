@@ -8,6 +8,10 @@ API mới: `/api/v1/care/{warranties|maintenances|inspections}`, `/care/maintena
 
 ## Mở và chạy trên máy Windows hiện tại
 
+**Dữ liệu trình diễn bệnh viện.** Trên máy này, `DB_URL=jdbc:postgresql://127.0.0.1:54329/qltbyt_hospital_demo` trong `.env.local` chọn bộ dữ liệu giả lập gồm sáu khoa, hồ sơ thiết bị, sự cố và phiếu mua sắm. Khi khởi tạo database trống với `APP_DEMO_ENABLED=true`, backend nạp bộ này một lần. Khởi động lại giữ các thay đổi khi thuyết trình. Tên khoa, số máy và kinh phí là dữ liệu minh họa.
+
+Database `qltbyt` lưu dữ liệu của các buổi làm việc và kiểm thử trước. Để mở lại bộ cũ, đổi phần tên database ở cuối `DB_URL` thành `qltbyt` rồi khởi động lại backend. Dùng bộ cũ cho các kịch bản E2E tạo khoa và thiết bị mang mã kiểm thử.
+
 Để chuẩn bị online: [hướng dẫn Render và Neon](../docs/11-trien-khai-render-neon.md). `scripts/build-deployment.ps1` tạo JAR chứa giao diện qua Maven profile `bundle-web`; Docker dùng Spring profile `cloud` để nghe cổng Render và tắt Swagger. Cách chạy local bên dưới vẫn giữ nguyên.
 
 Mở PowerShell tại thư mục `ktpmud`. Các công cụ đã tải vào `.tools/` của dự án, không cần cài Java/Maven toàn hệ thống cho cách chạy này.

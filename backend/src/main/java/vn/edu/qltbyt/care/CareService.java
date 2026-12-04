@@ -42,6 +42,10 @@ public class CareService {
         }
         if(id==null)id=db.insert("INSERT INTO "+t+"("+columns+") VALUES("+values+") RETURNING id",p);
         else {p.put("id",id);db.update("UPDATE "+t+" SET "+changes+",version=version+1 WHERE id=:id",p);}
+        if(kind.equals("inspections") && "KHONG_DAT".equals(p.get("result"))) {
+            db.update("INSERT INTO corrective_actions(equipment_id,inspection_id,opened_on,reason) VALUES(:eq,:id,:date,:reason)",
+                Db.params("eq",equipment,"id",id,"date",p.get("start"),"reason","Kiểm định không đạt · "+p.get("certificate")));
+        }
         domain.event(u,kind,id,"SAVED",null);return db.one("SELECT * FROM "+t+" WHERE id=:id",Db.params("id",id));
     }
     @Transactional public Map<String,Object> log(CurrentUser u,long id,Map<String,Object> body){
@@ -50,8 +54,14 @@ public class CareService {
         long eq=Db.id(visible,"equipmentId");domain.lockEquipment(u,eq,false);
         var plan=db.one("SELECT * FROM maintenances WHERE id=:id FOR UPDATE",Db.params("id",id));domain.version(plan,in.version());
         LocalDate date=in.date("performedDate",true);if(date.isAfter(LocalDate.now())||date.isBefore((LocalDate)plan.get("startDate")))throw ApiException.bad("Ngày bảo trì phải từ ngày bắt đầu kế hoạch đến hôm nay.");
-        long log=db.insert("INSERT INTO maintenance_logs(maintenance_id,performed_by_user_id,performed_date,result_status,notes) VALUES(:id,:actor,:date,:result,:notes) RETURNING id",Db.params("id",id,"actor",u.id(),"date",date.atStartOfDay().toInstant(ZoneOffset.UTC),"result",in.choice("resultStatus","DAT","KHONG_DAT"),"notes",in.text("notes",500,true)));
+        String result=in.choice("resultStatus","DAT","KHONG_DAT");
+        String notes=in.text("notes",500,true);
+        long log=db.insert("INSERT INTO maintenance_logs(maintenance_id,performed_by_user_id,performed_date,result_status,notes) VALUES(:id,:actor,:date,:result,:notes) RETURNING id",Db.params("id",id,"actor",u.id(),"date",date.atStartOfDay().toInstant(ZoneOffset.UTC),"result",result,"notes",notes));
         db.update("UPDATE maintenances SET version=version+1 WHERE id=:id",Db.params("id",id));domain.event(u,"maintenances",id,"PERFORMED",null);
+        if("KHONG_DAT".equals(result)) {
+            db.update("INSERT INTO corrective_actions(equipment_id,maintenance_log_id,opened_on,reason) VALUES(:eq,:log,:date,:reason)",
+                Db.params("eq",eq,"log",log,"date",date,"reason",notes));
+        }
         return db.one("SELECT * FROM maintenance_logs WHERE id=:id",Db.params("id",log));
     }
     public PageResult<Map<String,Object>> logs(CurrentUser u,Long equipment,int page,int size){

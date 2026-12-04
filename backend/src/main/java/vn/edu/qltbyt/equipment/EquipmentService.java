@@ -23,7 +23,9 @@ public class EquipmentService {
         @Pattern(regexp="LOAI_[ABCD]") String riskLevel,
         @Positive Long unitId, @Positive Long providerId, @Positive Long projectId, @PositiveOrZero Long version) {}
     private static final String READ="""
-        SELECT e.*, d.name AS department_name, dv.name AS device_name FROM equipments e
+        SELECT e.*, d.name AS department_name, dv.name AS device_name,
+            (SELECT count(*) FROM corrective_actions c WHERE c.equipment_id=e.id AND c.resolved_at IS NULL AND e.status<>'DA_THANH_LY') AS open_corrective_count
+        FROM equipments e
         JOIN departments d ON d.id=e.department_id JOIN devices dv ON dv.id=e.device_id
         """;
     public PageResult<Map<String,Object>> list(CurrentUser user,String q,Long departmentId,String status,int page,int size) {
@@ -36,7 +38,27 @@ public class EquipmentService {
         if(status!=null) { where+=" AND e.status=:status"; p.put("status",status); }
         return PageResult.of(db.list(READ+where+" ORDER BY e.id LIMIT :limit OFFSET :offset",p),page,size,db.scalar("SELECT count(*) FROM equipments e"+where,p));
     }
-    public Map<String,Object> get(CurrentUser user,long id) { scope.equipment(user,id); return db.one(READ+" WHERE e.id=:id",Db.params("id",id)); }
+    public List<Map<String,Object>> statusByDepartment(CurrentUser user) {
+        user.require("EQUIPMENT_READ");
+        String sql = """
+            SELECT d.id AS department_id, d.name AS department_name, v.id AS device_id, v.name AS device_name,
+                count(*) FILTER (WHERE e.status='DANG_SU_DUNG') AS in_use,
+                count(*) FILTER (WHERE e.status='CHUA_SU_DUNG') AS unused,
+                count(*) FILTER (WHERE e.status='HONG') AS broken,
+                count(*) FILTER (WHERE e.status='BAO_TRI') AS maintenance
+            FROM departments d
+            LEFT JOIN equipments e ON e.department_id=d.id AND e.status<>'DA_THANH_LY'
+            LEFT JOIN devices v ON v.id=e.device_id
+            WHERE %s
+            GROUP BY d.id, d.name, v.id, v.name
+            ORDER BY d.name, d.id, v.name, v.id
+            """.formatted(scope.departmentPredicate(user,"d.id"));
+        return db.list(sql, Db.params("scopeUser",user.id()));
+    }
+    public Map<String,Object> get(CurrentUser user,long id) {
+        user.require("EQUIPMENT_READ");
+        return db.one(READ+" WHERE e.id=:id AND "+scope.equipmentPredicate(user,"e"),Db.params("id",id,"scopeUser",user.id()));
+    }
     @Transactional
     public Map<String,Object> create(CurrentUser user,EquipmentInput input) {
         user.require("EQUIPMENT_WRITE"); validateReferences(input);

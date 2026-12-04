@@ -2,6 +2,9 @@ package vn.edu.qltbyt.config;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import javax.sql.DataSource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -13,16 +16,24 @@ import vn.edu.qltbyt.common.Db;
 @Component @org.springframework.core.annotation.Order(10)
 public class DemoData implements ApplicationRunner {
     private final Db db; private final PasswordEncoder passwords; private final boolean enabled; private final String password;
-    public DemoData(Db db,PasswordEncoder passwords,@Value("${app.demo-enabled}") boolean enabled,@Value("${app.demo-password}") String password) { this.db=db; this.passwords=passwords; this.enabled=enabled; this.password=password; }
+    private final DataSource dataSource;
+    private final boolean hospitalDemo;
+    public DemoData(Db db,PasswordEncoder passwords,DataSource dataSource,
+                    @Value("${app.demo-enabled}") boolean enabled,@Value("${app.demo-password}") String password,
+                    @Value("${spring.datasource.url}") String databaseUrl) {
+        this.db=db; this.passwords=passwords; this.enabled=enabled; this.password=password;
+        this.dataSource=dataSource;
+        this.hospitalDemo="jdbc:postgresql://127.0.0.1:54329/qltbyt_hospital_demo".equals(databaseUrl);
+    }
     @Override @Transactional public void run(ApplicationArguments args) {
         if(!enabled) return;
         if(password.length()<12 || password.getBytes(StandardCharsets.UTF_8).length>72) throw new IllegalStateException("APP_DEMO_PASSWORD must have 12–72 UTF-8 bytes");
         if(db.scalar("SELECT count(*) FROM users",Map.of())>0) return;
-        var all=List.of("USER_MANAGE","DEPARTMENT_MANAGE","CATALOG_MANAGE","EQUIPMENT_READ","EQUIPMENT_WRITE","EQUIPMENT_ASSIGN","REPAIR_REQUEST","REPAIR_PROCESS","REPAIR_READ","CARE_WRITE","ASSET_MANAGE","PROCUREMENT_REQUEST","STOCK_READ","STOCK_MANAGE");
+        var all=List.of("USER_MANAGE","DEPARTMENT_MANAGE","CATALOG_MANAGE","EQUIPMENT_READ","EQUIPMENT_WRITE","EQUIPMENT_ASSIGN","REPAIR_REQUEST","REPAIR_PROCESS","REPAIR_READ","REPAIR_REVIEW","REPAIR_RECEIVE","ASSET_RECEIVE","CARE_WRITE","ASSET_MANAGE","PROCUREMENT_REQUEST","STOCK_READ","STOCK_MANAGE");
         Map<String,List<String>> grants=Map.of(
             "ADMIN",all,
-            "EQUIPMENT_MANAGER",List.of("DEPARTMENT_MANAGE","CATALOG_MANAGE","EQUIPMENT_READ","EQUIPMENT_WRITE","EQUIPMENT_ASSIGN","REPAIR_REQUEST","REPAIR_READ","CARE_WRITE","ASSET_MANAGE","PROCUREMENT_REQUEST","STOCK_READ","STOCK_MANAGE"),
-            "DEPARTMENT_STAFF",List.of("EQUIPMENT_READ","REPAIR_REQUEST","REPAIR_READ","PROCUREMENT_REQUEST"),
+            "EQUIPMENT_MANAGER",List.of("DEPARTMENT_MANAGE","CATALOG_MANAGE","EQUIPMENT_READ","EQUIPMENT_WRITE","EQUIPMENT_ASSIGN","REPAIR_REQUEST","REPAIR_READ","REPAIR_REVIEW","CARE_WRITE","ASSET_MANAGE","PROCUREMENT_REQUEST","STOCK_READ","STOCK_MANAGE"),
+            "DEPARTMENT_STAFF",List.of("EQUIPMENT_READ","REPAIR_REQUEST","REPAIR_READ","REPAIR_RECEIVE","ASSET_RECEIVE","PROCUREMENT_REQUEST"),
             "TECHNICIAN",List.of("EQUIPMENT_READ","REPAIR_REQUEST","REPAIR_PROCESS","REPAIR_READ","CARE_WRITE","STOCK_READ"));
         for(String permission:all) db.update("INSERT INTO permissions(name) VALUES(:name) ON CONFLICT DO NOTHING",Db.params("name",permission));
         for(var role:grants.entrySet()) {
@@ -43,5 +54,10 @@ public class DemoData implements ApplicationRunner {
         db.update("INSERT INTO providers(code,name,is_active) VALUES('NCC-DEMO','Nhà cung cấp mẫu',true)",Map.of());
         db.update("INSERT INTO equipments(code,title,department_id,device_id,status) VALUES('EQ-DEMO-A','Thiết bị mẫu khoa A',:department,:type,'DANG_SU_DUNG')",Db.params("department",a,"type",type));
         db.update("INSERT INTO equipments(code,title,department_id,device_id,status) VALUES('EQ-DEMO-B','Thiết bị mẫu khoa B',:department,:type,'DANG_SU_DUNG')",Db.params("department",b,"type",type));
+        if (hospitalDemo) {
+            var sample = new ResourceDatabasePopulator(new ClassPathResource("demo/hospital.sql"));
+            sample.setSqlScriptEncoding("UTF-8");
+            sample.execute(dataSource);
+        }
     }
 }

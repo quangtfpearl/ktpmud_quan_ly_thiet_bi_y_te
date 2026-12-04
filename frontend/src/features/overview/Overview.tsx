@@ -3,33 +3,83 @@ import { api } from '../../lib/api';
 import type { Equipment, Page, Repair, User } from '../../lib/types';
 import { date } from '../../lib/format';
 import { Badge, Empty, ErrorNotice, Icon, Loading } from '../../components/UI';
+import { ProcurementOverview } from './ProcurementOverview';
+import { EquipmentStatusCharts } from './EquipmentStatusCharts';
 
-type Snapshot = { total: number; running: number; broken: number; maintenance: number; waiting: number; requests: Repair[] };
+const cards = [
+  { label: 'Tổng thiết bị', status: '', icon: 'equipment', color: 'teal' },
+  { label: 'Đang sử dụng', status: 'DANG_SU_DUNG', icon: 'check', color: 'green' },
+  { label: 'Thiết bị báo hỏng', status: 'HONG', icon: 'alert', color: 'red' },
+  { label: 'Bảo trì / sửa chữa', status: 'BAO_TRI', icon: 'wrench', color: 'amber' },
+];
+
+function EquipmentTotals() {
+  const [counts, setCounts] = useState<number[]>();
+  const [error, setError] = useState<unknown>();
+  useEffect(() => {
+    let active = true;
+    Promise.all(cards.map(({status}) => api<Page<Equipment>>('/equipments?size=1' + (status ? '&status='+status : ''))))
+      .then(results => { if (active) setCounts(results.map(result => result.totalItems)); })
+      .catch(e => { if (active) setError(e); });
+    return () => { active = false; };
+  }, []);
+  if (error) return <ErrorNotice error={error}/>;
+  if (!counts) return <Loading/>;
+  return <div className="stats-grid">{cards.map((card,i) =>
+    <article className="stat-card" key={card.label}><div><span>{card.label}</span>
+      <span className={'stat-icon '+card.color}><Icon name={card.icon}/></span></div>
+      <strong>{counts[i].toLocaleString('vi-VN')}</strong></article>
+  )}</div>;
+}
+
+function RepairOverview() {
+  const [data, setData] = useState<{requests: Repair[]; waiting: number}>();
+  const [error, setError] = useState<unknown>();
+  useEffect(() => {
+    let active = true;
+    Promise.all([api<Page<Repair>>('/repair-requests?size=5'), api<Page<Repair>>('/repair-requests?status=CHO_XU_LY&size=1')])
+      .then(([recent,waiting]) => { if (active) setData({requests:recent.items, waiting:waiting.totalItems}); })
+      .catch(e => { if (active) setError(e); });
+    return () => { active = false; };
+  }, []);
+  if (error) return <ErrorNotice error={error}/>;
+  if (!data) return <Loading/>;
+  return <div className="overview-grid">
+    <section className="panel"><div className="panel-heading"><h2>Yêu cầu sửa chữa gần đây</h2>
+      <a className="text-button inline-link" href="#/repairs">Xem tất cả<Icon name="arrow" size={16}/></a></div>
+      {!data.requests.length ? <Empty title="Chưa có yêu cầu sửa chữa" detail="Các sự cố mới sẽ xuất hiện tại đây."/> :
+        <div className="recent-list">{data.requests.map(r =>
+          <a key={r.id} href="#/repairs" className="recent-item">
+            <span className="recent-symbol amber"><Icon name="wrench"/></span>
+            <div><strong>{r.equipmentTitle}</strong><p>#{r.id} · {r.issueDescription}</p><small>{date(r.requestDate)}</small></div>
+            <Badge status={r.status}/></a>
+        )}</div>}
+    </section>
+    <aside className="attention-card"><span className="attention-icon"><Icon name="clock" size={25}/></span>
+      <span>CHỜ TIẾP NHẬN</span><strong>{data.waiting.toLocaleString('vi-VN')}</strong><p>yêu cầu đang chờ kỹ thuật viên tiếp nhận.</p>
+      <a className="button primary" href="#/repairs">Mở sổ sửa chữa<Icon name="arrow" size={17}/></a>
+    </aside>
+  </div>;
+}
+
 export function Overview({ user }: { user: User }) {
-  const canRead=user.permissions.includes('EQUIPMENT_READ'),canRepair=user.permissions.includes('REPAIR_READ');
-  const [data, setData] = useState<Snapshot>(); const [error, setError] = useState<unknown>(); const [revision, setRevision] = useState(0);
-  useEffect(() => { let active = true; setError(undefined); setData(undefined);
-    if(!canRead)return;
-    Promise.all([
-      api<Page<Equipment>>('/equipments?size=1'), api<Page<Equipment>>('/equipments?status=DANG_SU_DUNG&size=1'),
-      api<Page<Equipment>>('/equipments?status=HONG&size=1'), api<Page<Equipment>>('/equipments?status=BAO_TRI&size=1'),
-      canRepair?api<Page<Repair>>('/repair-requests?status=CHO_XU_LY&size=1'):Promise.resolve({totalItems:0}), canRepair?api<Page<Repair>>('/repair-requests?size=5'):Promise.resolve({items:[] as Repair[]}),
-    ]).then(([all, running, broken, maintenance, waiting, recent]) => { if (active) setData({ total: all.totalItems, running: running.totalItems, broken: broken.totalItems, maintenance: maintenance.totalItems, waiting: waiting.totalItems, requests: recent.items }); })
-      .catch(e => { if (active) setError(e); }); return () => { active = false; };
-  }, [revision,canRead,canRepair]);
+  const [revision, setRevision] = useState(0);
+  const management = user.roles.includes('ADMIN') || user.roles.includes('EQUIPMENT_MANAGER');
+  const technician = !management && user.roles.includes('TECHNICIAN');
+  const customRole = !management && !technician && !user.roles.includes('DEPARTMENT_STAFF');
+  const showEquipment = !technician && user.permissions.includes('EQUIPMENT_READ');
+  const showRepairs = (technician || customRole) && user.permissions.includes('REPAIR_READ');
   return <>
-    <div className="page-title"><div><span className="eyebrow">KHÔNG GIAN LÀM VIỆC</span><h1>Tổng quan vận hành</h1><p>Xin chào {user.displayName || user.username}, cùng theo dõi tình trạng thiết bị hôm nay.</p></div><button className="button secondary" onClick={() => setRevision(n => n + 1)}><Icon name="refresh" size={17}/>Cập nhật</button></div>
-    {!canRead&&<p>Chọn Tài khoản của tôi để quản lý hồ sơ và các phiên truy cập.</p>}
-    <ErrorNotice error={error}/>{!data ? canRead&&!error && <Loading/> : <>
-      <div className="stats-grid">{[
-        { label: 'Tổng thiết bị', value: data.total, icon: 'equipment', color: 'teal', sub: 'Trong phạm vi truy cập' },
-        { label: 'Đang sử dụng', value: data.running, icon: 'check', color: 'green', sub: 'Sẵn sàng vận hành' },
-        { label: 'Thiết bị báo hỏng', value: data.broken, icon: 'alert', color: 'red', sub: 'Cần theo dõi xử lý' },
-        { label: 'Đang sửa chữa', value: data.maintenance, icon: 'wrench', color: 'amber', sub: 'Kỹ thuật viên phụ trách' },
-      ].map(card => <article className="stat-card" key={card.label}><div><span>{card.label}</span><span className={`stat-icon ${card.color}`}><Icon name={card.icon}/></span></div><strong>{card.value.toLocaleString('vi-VN').padStart(2, '0')}</strong><small>{card.sub}</small></article>)}</div>
-      {canRepair&&<div className="overview-grid"><section className="panel"><div className="panel-heading"><h2>Yêu cầu gần đây</h2><a className="text-button inline-link" href="#/repairs">Xem tất cả<Icon name="arrow" size={16}/></a></div>{!data.requests.length ? <Empty title="Chưa có yêu cầu sửa chữa" detail="Sự cố mới sẽ được hiển thị tại đây."/> : <div className="recent-list">{data.requests.map(r => <a key={r.id} href="#/repairs" className="recent-item"><span className={`recent-symbol ${r.status === 'DA_XU_LY' ? 'green' : 'amber'}`}><Icon name={r.status === 'DA_XU_LY' ? 'check' : 'wrench'}/></span><div><strong>{r.equipmentTitle}</strong><p>#{r.id} · {r.issueDescription}</p><small>{date(r.requestDate)}</small></div><Badge status={r.status}/></a>)}</div>}</section>
-        <div className="overview-aside"><section className="attention-card"><span className="attention-icon"><Icon name="clock" size={25}/></span><span>CHỜ TIẾP NHẬN</span><strong>{data.waiting.toLocaleString('vi-VN')}</strong><p>yêu cầu cần được kỹ thuật viên xem xét và xử lý.</p><a className="button primary" href="#/repairs">Mở sổ sửa chữa<Icon name="arrow" size={17}/></a></section><section className="scope-note"><Icon name="shield"/><div><h3>Đúng quyền, đúng phạm vi</h3><p>Số liệu được lấy trực tiếp từ hệ thống theo tài khoản đang đăng nhập.</p></div></section></div>
-      </div>}
+    <div className="page-title"><div><h1>Tổng quan vận hành</h1>
+      <p>{management ? 'Theo dõi thiết bị các khoa và đề xuất mua bổ sung.' :
+        technician ? 'Theo dõi các yêu cầu sửa chữa và số phiếu chờ tiếp nhận.' : 'Theo dõi thiết bị tại khoa bạn đang công tác.'}</p>
+    </div><button className="button secondary" onClick={() => setRevision(n => n+1)}><Icon name="refresh" size={17}/>Cập nhật</button></div>
+    {showEquipment && <>
+      {management && <EquipmentTotals key={revision}/>}
+      <EquipmentStatusCharts revision={revision} wardView={!management}/>
+      {(management || customRole) && user.permissions.includes('ASSET_MANAGE') && <ProcurementOverview user={user} revision={revision}/>}
     </>}
+    {showRepairs && <RepairOverview key={revision}/>}
+    {!showEquipment && !showRepairs && <p>Chọn một mục trong thanh điều hướng để tiếp tục.</p>}
   </>;
 }

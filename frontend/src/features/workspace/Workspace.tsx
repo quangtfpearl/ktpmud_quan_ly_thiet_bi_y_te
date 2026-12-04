@@ -23,7 +23,7 @@ export function EntitySelect({field,value,onChange,disabled=false}:{field:Field;
 }
 export function CommandForm({command,onClose,onSaved,onAddSupply}:{command:Command;onClose:()=>void;onSaved:()=>void;onAddSupply?:()=>void}){
  const {options:base,error:optionError}=useOptions(command.fields.some(f=>f.source&&f.source!=='roles'&&f.source!=='permissions'));const [extra,setExtra]=useState<Options>({});
- const [values,setValues]=useState<Row>(()=>({...Object.fromEntries(command.fields.map(f=>[f.key,f.type==='date'?today():f.type==='boolean'?true:f.multiple?[]:''])),...command.initial}));
+ const [values,setValues]=useState<Row>(()=>({...Object.fromEntries(command.fields.map(f=>[f.key,f.type==='date'&&f.key!=='expiryDate'?today():f.type==='boolean'?true:f.multiple?[]:''])),...command.initial}));
  const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>();
  const previous=useRef<{signature:string;key:string}|undefined>(undefined);
  const special=[...new Set(command.fields.map(f=>f.source).filter(s=>s==='roles'||s==='permissions'))].join(',');
@@ -70,10 +70,11 @@ export function CommandForm({command,onClose,onSaved,onAddSupply}:{command:Comma
   })}</div></fieldset></div><div className="modal-actions"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Hủy</button><button className="button primary" disabled={busy||waiting}>{busy?'Đang lưu…':'Xác nhận'}</button></div></form></Modal>;
 }
 function valueText(value:unknown,key:string,options:Options):string{
+ if(key==='expiryDate' && typeof value==='string') return value.split('-').reverse().join('/');
  if(value===null||value===undefined||value==='')return '—';
  if(typeof value==='boolean')return value?'Có':'Không';
  if(Array.isArray(value))return value.map(v=>typeof v==='object'?(labels[v.name]||v.name):labels[v]||v).join(', ');
- const refs:Record<string,string>={departmentId:'departments',parentDepartmentId:'departments',fromDepartmentId:'departments',toDepartmentId:'departments',actualDepartmentId:'departments',expectedDepartmentId:'departments',categoryId:'categories',unitId:'units',providerId:'providers',projectId:'projects',supplyCategoryId:'supplyCategories'};
+ const refs:Record<string,string>={deviceId:'deviceTypes',departmentId:'departments',parentDepartmentId:'departments',fromDepartmentId:'departments',toDepartmentId:'departments',actualDepartmentId:'departments',expectedDepartmentId:'departments',categoryId:'categories',unitId:'units',providerId:'providers',projectId:'projects',supplyCategoryId:'supplyCategories'};
  if(refs[key])return options[refs[key]]?.find(r=>r.id===Number(value))?.name||`#${value}`;
  if(/Cost$|Amount$|Price$|Value$/.test(key))return money(Number(value));
  if(/Date$|At$|^startDate$|^endDate$/.test(key))return date(String(value));
@@ -95,7 +96,7 @@ function Members({row,onClose,onChanged}:{row:Row;onClose:()=>void;onChanged:()=
 function Detail({resource,row,options,onClose}:{resource:Resource;row:Row;options:Options;onClose:()=>void}){
  const [events,setEvents]=useState<Row[]>(),[error,setError]=useState<unknown>();
  useEffect(()=>{let live=true;if(resource.path.startsWith('/assets/'))api<Row[]>(`${resource.path}/${row.id}/events`).then(r=>{if(live)setEvents(r);}).catch(e=>{if(live)setError(e);});return()=>{live=false;};},[resource.path,row.id]);
- const names=Object.fromEntries([...resource.columns,...(resource.fields||[]).map(f=>[f.key,f.label]),['version','Phiên bản'],['decisionNote','Nội dung quyết định'],['requestedByUserId','Người lập'],['decidedByUserId','Người duyệt'],['decidedAt','Thời điểm duyệt'],['reference','Chứng từ / lý do'],['performedByUserId','Người thực hiện']]);
+ const names=Object.fromEntries([...resource.columns,...(resource.fields||[]).map(f=>[f.key,f.label]),['version','Phiên bản'],['decisionNote','Nội dung quyết định'],['requestedByUserId','Người lập'],['decidedByUserId','Người duyệt'],['decidedAt','Thời điểm duyệt'],['reference','Chứng từ / lý do'],['performedByUserId','Người thực hiện'],['receiptActorId','Người ghi nhận bàn giao'],['receiptAt','Thời điểm giao nhận'],['receiptNote','Ghi nhận của khoa nhận'],['openedOn','Ngày phát hiện'],['resolutionNote','Nội dung đã khắc phục'],['resolvedAt','Thời điểm đóng'],['resolvedBy','Tài khoản đóng việc'],['verifiedLogId','Nhật ký bảo trì xác minh'],['verifiedInspectionId','Kiểm định xác minh'],['inspectionId','Kiểm định ban đầu'],['maintenanceLogId','Nhật ký bảo trì ban đầu']]);
  return <Modal title={`${resource.label} #${row.id}`} onClose={onClose} wide><div className="modal-body"><dl className="detail-grid">{Object.entries(row).filter(([k])=>names[k]).map(([k,v])=><div key={k}><dt>{names[k]}</dt><dd>{valueText(v,k,options)}</dd></div>)}</dl><ErrorNotice error={error}/>{events&&<><h3>Lịch sử xử lý</h3>{events.map(e=><p className="event-line" key={e.id}>{date(e.occurredAt)} · {e.actorName} · {labels[e.action]||({CREATED:'Lập phiếu',CLOSED:'Đóng kiểm kê',ITEM_CHECKED:'Ghi kết quả kiểm kê'} as Row)[e.action]||e.action}{e.detail&&` · ${e.detail}`}</p>)}</>}</div></Modal>;
 }
 export function ResourcePage({resource:s,user,notify}:{resource:Resource;user:User;notify:(s:string)=>void}){
@@ -115,11 +116,23 @@ export function ResourcePage({resource:s,user,notify}:{resource:Resource;user:Us
  const canAddSupply = isStockBalance && has(user, supplyCatalog.permission);
  const action=(r:Row)=>{
   const buttons=[<button className="text-button" key="detail" onClick={()=>setDetail(r)}>Chi tiết</button>];
+  if(s.key==='corrective-actions' && has(user,'CARE_WRITE') && !['HOAN_THANH','DA_THANH_LY'].includes(r.status)){
+   buttons.push(<button className="text-button" key="claim" onClick={()=>setCommand({title:'Nhận phụ trách khắc phục',path:`${s.path}/${r.id}/claim`,fields:[{key:'dueDate',label:'Hạn xử lý',type:'date',required:true}],initial:{version:r.version,dueDate:r.dueDate||today()}})}>{r.assigneeId===user.id?'Đổi hạn':'Nhận phụ trách'}</button>);
+   if(r.assigneeId===user.id)buttons.push(<button className="text-button" key="resolve" onClick={()=>setCommand({title:'Đóng việc sau khi kiểm tra lại đạt',path:`${s.path}/${r.id}/resolve`,fields:[{key:'resolutionNote',label:'Nội dung khắc phục',type:'textarea',required:true,max:500}],initial:{version:r.version}})}>Đóng việc</button>);
+  }
   if(s.editable&&has(user,s.permission)&&!(s.key==='roles'&&r.name==='ADMIN'))buttons.push(<button className="text-button" key="edit" onClick={()=>setCommand({title:`Sửa ${s.label.toLowerCase()}`,path:`${s.path}/${r.id}`,method:'PUT',fields:s.fields!,initial:{...r,...(r.permissions?{permissionIds:r.permissions.map((p:Row)=>p.id)}:{})}})}>Chỉnh sửa</button>);
   if(s.key==='maintenances'&&has(user,'CARE_WRITE'))buttons.push(<button className="text-button" key="log" onClick={()=>setCommand({title:'Ghi kết quả bảo trì',path:`${s.path}/${r.id}/logs`,fields:executionFields,initial:r})}>Ghi bảo trì</button>);
   if(s.path.startsWith('/assets/')&&r.status==='CHO_DUYET'){
    if(has(user,'ASSET_MANAGE')&&(r.requestedByUserId!==user.id||user.roles.includes('ADMIN')))for(const a of ['approve','reject'])buttons.push(<button className="text-button" key={a} onClick={()=>setCommand({title:a==='approve'?'Duyệt phiếu':'Từ chối phiếu',path:`${s.path}/${r.id}/${a}`,fields:[{key:'note',label:'Nội dung quyết định',type:'textarea',max:500,required:a==='reject'}],initial:r})}>{a==='approve'?'Duyệt':'Từ chối'}</button>);
    if(r.requestedByUserId===user.id||user.roles.includes('ADMIN'))buttons.push(<button className="text-button" key="cancel" onClick={()=>setCommand({title:'Hủy phiếu đang chờ',path:`${s.path}/${r.id}/cancel`,fields:[{key:'note',label:'Lý do hủy',type:'textarea',required:true,max:500}],initial:r})}>Hủy phiếu</button>);
+  }
+  if(s.key==='transfers' && r.status==='CHO_NHAN' && r.receivingMember && has(user,'ASSET_RECEIVE')){
+   for(const [action,label] of [['receive','Xác nhận đã nhận máy'],['decline-receipt','Từ chối nhận']]){
+    buttons.push(<button className="text-button" key={action} onClick={()=>setCommand({
+     title:label,path:`${s.path}/${r.id}/${action}`,initial:r,
+     fields:[{key:'note',label:action==='receive'?'Ghi nhận khi bàn giao':'Lý do từ chối nhận',type:'textarea',required:action==='decline-receipt',max:500}],
+    })}>{label}</button>);
+   }
   }
   if(s.key==='inventories'){
    buttons.push(<button className="text-button" key="items" onClick={()=>setInventory(r)}>Kết quả từng thiết bị</button>);
@@ -149,7 +162,7 @@ export function ResourcePage({resource:s,user,notify}:{resource:Resource;user:Us
   </div>
  </div>
   <section className="panel"><div className="panel-heading"><h2>Danh sách {data&&<span className="count">{data.totalItems}</span>}</h2><button className="button secondary compact" onClick={reload}>Tải lại</button></div>
-   {s.search&&<form className="filters" onSubmit={e=>{e.preventDefault();setQ(term);setPage(0);}}><input aria-label="Tìm trong danh sách" placeholder="Tìm theo mã hoặc tên…" value={term} onChange={e=>setTerm(e.target.value)}/><button className="button secondary">Tìm</button></form>}
+   {s.search&&<form className="filters" onSubmit={e=>{e.preventDefault();setQ(term);setPage(0);}}><input aria-label="Tìm trong danh sách" placeholder={s.path.startsWith('/stock/')?'Tìm số lô, mã hoặc tên vật tư…':'Tìm theo mã hoặc tên…'} value={term} onChange={e=>setTerm(e.target.value)}/><button className="button secondary">Tìm</button></form>}
    {s.equipmentFilter&&<div className="workspace-equipment-filter"><EntitySelect field={{key:'equipmentId',label:'Lọc theo thiết bị',type:'equipment'}} value={equipment} onChange={v=>{setEquipment(v);setPage(0);}}/></div>}
    <div className="panel-notice"><ErrorNotice error={error||optionsError}/></div>{!data&&!error?<Loading/>:!data?.items.length?<Empty/>:<Table rows={data.items} columns={s.columns} options={options} actions={s.key==='due'?undefined:action}/>}
    {data&&!s.array&&<Pagination page={page} pages={data.totalPages} total={data.totalItems} onPage={setPage}/>}</section>

@@ -1,5 +1,13 @@
 # Lệnh nghiệp vụ bổ sung 0.2
 
+## Bổ sung ngày 02/12/2026
+
+Phiếu nhập kho theo lô bổ sung cặp `lotNumber` và `expiryDate` (YYYY-MM-DD). API cấp phát giữ cùng requestKey khi gửi lại. Backend tự phân bổ theo hạn dùng và ghi giao dịch cùng các dòng lô trong một transaction. `GET /stock/lots` và `GET /stock/lot-trace` có phân trang và tìm kiếm bằng q theo số lô, mã hoặc tên vật tư. Số lượng có thể cấp trong danh sách tồn là availableQuantity.
+
+- Sau khi ghi kết quả phục hồi, gửi `POST /repair-requests/{id}/review` với `version`, `result` (DAT hoặc KHONG_DAT) và `note`. Khi nghiệm thu đạt, khoa nhận gửi `POST /repair-requests/{id}/receive` với `version`. Mỗi lệnh trả phiếu đã cập nhật.
+- `GET /care/corrective-actions` hỗ trợ phân trang và lọc equipmentId. Người phụ trách gửi `POST /care/corrective-actions/{id}/claim` với version và dueDate, sau khi kiểm tra lại đạt thì gửi `POST /care/corrective-actions/{id}/resolve` với version và resolutionNote. Hai lệnh trả HTTP 204.
+- Phiếu điều chuyển được duyệt chuyển sang CHO_NHAN. Nhân viên khoa đích gửi `POST /assets/transfers/{id}/receive` hoặc `POST /assets/transfers/{id}/decline-receipt` với version. Trường note bắt buộc khi từ chối. Các phiếu DA_DUYET của phiên bản cũ đã hoàn tất theo luồng cũ.
+
 Base URL `/api/v1`; JSON camelCase, ngày `YYYY-MM-DD`, thời điểm ISO 8601. Bearer vẫn qua header, không qua cookie. `openapi.yaml` được xuất từ ứng dụng, các request linh hoạt theo `kind` dùng schema Map; các ví dụ dưới giúp đọc đúng trường được service nhận. Bỏ trường tùy chọn hoặc gửi null, không dùng ID=0.
 
 ID trong ví dụ chỉ minh họa: lấy ID thực tế từ API danh mục/khoa/thiết bị, không mặc định dùng seed. Version luôn lấy từ bản ghi vừa đọc; số 0 chỉ minh họa bản ghi mới. Actor do server xác định, không truyền `requestedByUserId`, `performedByUserId` hoặc `decidedByUserId`.
@@ -103,3 +111,5 @@ Hoặc chỉ gửi equipmentId thay departmentId; không gửi cả hai. Nhập 
 `GET/POST /departments`, `PUT /departments/{id}` bổ sung parentDepartmentId, managerUserId và version. `GET/POST /departments/{id}/members`; thêm userId, startedOn. `PUT /departments/{id}/members/{memberId}/end` nhận endedOn (ngày cuối vẫn thuộc phạm vi). `GET/POST /equipments/{id}/assignees`, `DELETE /equipments/{id}/assignees/{userId}` để kết thúc phân công, không xóa lịch sử sự kiện.
 
 Lỗi: 400 dữ liệu sai; 401 phiên hết/không hợp lệ; 403 thiếu quyền; 404 ngoài phạm vi/không tìm thấy; 409 trùng, stale version hoặc sai trạng thái. Sau 409 cần tải lại dữ liệu và kiểm tra trước khi gửi lại, không tự tăng version để ép lưu.
+
+Mua sắm (04/12/2026). POST /assets/procurements nhận thêm deviceId và requestedQuantity theo cặp tùy chọn. GET /assets/procurements/overview trả departments cho toàn phạm vi quyền và tickets theo departmentId, noWorking, page, size. Chỉ phiếu CHO_DUYET tham gia. Khi thiếu loại thiết bị, working và unavailable là null. Duyệt và từ chối dùng các lệnh có version hiện hành.

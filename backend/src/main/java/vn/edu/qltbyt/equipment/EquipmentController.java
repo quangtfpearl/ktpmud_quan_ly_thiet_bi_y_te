@@ -20,6 +20,10 @@ public class EquipmentController {
         @RequestParam(required=false) String status,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
         return service.list(user,q,departmentId,status,page,size);
     }
+    @GetMapping("/status-by-department")
+    public Map<String,Object> statusByDepartment(@AuthenticationPrincipal CurrentUser user) {
+        return Map.of("rows", service.statusByDepartment(user));
+    }
     @GetMapping("/{id}") public Map<String,Object> get(@AuthenticationPrincipal CurrentUser user,@PathVariable @Positive long id) { return service.get(user,id); }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public Map<String,Object> create(@AuthenticationPrincipal CurrentUser user,@Valid @RequestBody EquipmentService.EquipmentInput input) { return service.create(user,input); }

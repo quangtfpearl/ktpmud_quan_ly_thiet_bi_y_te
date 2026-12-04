@@ -20,4 +20,6 @@ public class RepairController {
     @PostMapping("/repair-requests/{id}/accept") public Map<String,Object> accept(@AuthenticationPrincipal CurrentUser user,@PathVariable @Positive long id) { return service.accept(user,id); }
     @PostMapping("/repair-requests/{id}/complete") public Map<String,Object> complete(@AuthenticationPrincipal CurrentUser user,@PathVariable @Positive long id,@Valid @RequestBody RepairService.Completion input) { return service.complete(user,id,input); }
     @GetMapping("/equipments/{id}/history") public Map<String,Object> history(@AuthenticationPrincipal CurrentUser user,@PathVariable @Positive long id) { return service.history(user,id); }
+    @PostMapping("/repair-requests/{id}/review") public Map<String,Object> review(@AuthenticationPrincipal CurrentUser user,@PathVariable @Positive long id,@Valid @RequestBody RepairService.Review input) { return service.review(user,id,input); }
+    @PostMapping("/repair-requests/{id}/receive") public Map<String,Object> receive(@AuthenticationPrincipal CurrentUser user,@PathVariable @Positive long id,@Valid @RequestBody RepairService.Receipt input) { return service.receive(user,id,input); }
 }

@@ -11,6 +11,57 @@ servers:
 security:
 - bearerAuth: []
 paths:
+  /api/v1/equipments/status-by-department:
+    get:
+      tags: [equipment-controller]
+      operationId: statusByDepartment
+      summary: Số thiết bị chưa thanh lý theo khoa, loại và trạng thái hiện tại
+      responses:
+        '200':
+          description: Mỗi khoa trống có một dòng với loại máy null và bốn số đếm bằng 0.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows]
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        departmentId: {type: integer}
+                        departmentName: {type: string}
+                        deviceId: {type: integer, nullable: true}
+                        deviceName: {type: string, nullable: true}
+                        inUse: {type: integer, minimum: 0}
+                        unused: {type: integer, minimum: 0}
+                        broken: {type: integer, minimum: 0}
+                        maintenance: {type: integer, minimum: 0}
+        '401': {description: Cần đăng nhập}
+        '403': {description: Thiếu quyền EQUIPMENT_READ}
+  /api/v1/assets/procurements/overview:
+    get:
+      tags: [asset-controller]
+      operationId: procurementOverview
+      summary: Dự toán chờ duyệt theo khoa và danh sách đề xuất trong phạm vi tài khoản
+      parameters:
+      - {name: departmentId, in: query, schema: {type: integer, format: int64}}
+      - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 10}}
+      - {name: noWorking, in: query, description: Chỉ lọc danh sách phiếu đã ghi loại máy và khoa chưa có máy cùng loại đang sử dụng, schema: {type: boolean, default: false}}
+      responses:
+        '200':
+          description: departments chứa số phiếu và tổng dự toán theo khoa. tickets là trang đề xuất kèm số máy cùng loại đang sử dụng và hỏng hoặc bảo trì của khoa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [departments, tickets]
+                properties:
+                  departments: {type: array, items: {type: object}}
+                  tickets: {type: object}
+        '403': {description: Thiếu quyền EQUIPMENT_READ hoặc ASSET_MANAGE}
   /api/v1/stock/balances/{category}/threshold:
     put:
       tags:
@@ -373,13 +424,11 @@ paths:
       responses:
         "204":
           description: No Content
-  /api/v1/administration/accounts/{id}/password:
+  /api/v1/administration/accounts/{id}/roles:
     put:
       tags:
       - administration-controller
-      summary: Dat lai mat khau tai khoan va thu hoi tat ca phien
-      description: Requires ADMIN role and USER_MANAGE permission.
-      operationId: resetPassword
+      operationId: roles
       parameters:
       - name: id
         in: path
@@ -388,37 +437,21 @@ paths:
           type: integer
           format: int64
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               type: object
-              required:
-              - newPassword
-              properties:
-                newPassword:
-                  type: string
-                  format: password
-                  writeOnly: true
-                  minLength: 12
-                  maxLength: 72
-                  description: At most 72 UTF-8 bytes.
+              additionalProperties:
+                type: object
+        required: true
       responses:
         "204":
-          description: Password changed and all account sessions revoked.
-        "400":
-          description: Invalid password.
-        "401":
-          description: Authentication required.
-        "403":
-          description: ADMIN and USER_MANAGE required.
-        "404":
-          description: Account not found.
-  /api/v1/administration/accounts/{id}/roles:
+          description: No Content
+  /api/v1/administration/accounts/{id}/password:
     put:
       tags:
       - administration-controller
-      operationId: roles
+      operationId: resetPassword
       parameters:
       - name: id
         in: path
@@ -481,6 +514,11 @@ paths:
       - name: kind
         in: path
         required: true
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
         schema:
           type: string
       - name: page
@@ -576,6 +614,64 @@ paths:
       responses:
         "201":
           description: Created
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/repair-requests/{id}/review:
+    post:
+      tags:
+      - repair-controller
+      operationId: review
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Review"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/repair-requests/{id}/receive:
+    post:
+      tags:
+      - repair-controller
+      operationId: receive
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Receipt"
+        required: true
+      responses:
+        "200":
+          description: OK
           content:
             '*/*':
               schema:
@@ -923,6 +1019,34 @@ paths:
                 type: object
                 additionalProperties:
                   type: object
+  /api/v1/care/corrective-actions/{id}/{action}:
+    post:
+      tags:
+      - care-controller
+      operationId: process
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "204":
+          description: No Content
   /api/v1/auth/refresh:
     post:
       tags:
@@ -1039,6 +1163,40 @@ paths:
         required: true
         schema:
           type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/assets/transfers/{id}/{action}:
+    post:
+      tags:
+      - asset-controller
+      operationId: receiveTransfer
+      parameters:
       - name: id
         in: path
         required: true
@@ -1329,6 +1487,39 @@ paths:
                   type: object
                   additionalProperties:
                     type: object
+  /api/v1/care/corrective-actions:
+    get:
+      tags:
+      - care-controller
+      operationId: correctiveActions
+      parameters:
+      - name: equipmentId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultMapStringObject"
   /api/v1/auth/me:
     get:
       tags:
@@ -1729,6 +1920,32 @@ components:
         priority:
           pattern: CAO|TRUNG_BINH|THAP
           type: string
+    Review:
+      required:
+      - note
+      - result
+      - version
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+        result:
+          minLength: 1
+          pattern: DAT|KHONG_DAT
+          type: string
+        note:
+          maxLength: 500
+          minLength: 0
+          type: string
+    Receipt:
+      required:
+      - version
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
     Completion:
       required:
       - repairCost

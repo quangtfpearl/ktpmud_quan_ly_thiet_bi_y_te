@@ -73,8 +73,8 @@ class BackendIntegrationTest {
     }
     @Test void migratesAllSourceTablesOnRealPostgres() {
         assertThat(jdbc.queryForObject("SELECT version()",String.class)).contains("PostgreSQL");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'",Integer.class)).isEqualTo(34);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success",Integer.class)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'",Integer.class)).isEqualTo(37);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success",Integer.class)).isEqualTo(8);
     }
     @Test void validatesAuthenticationWithoutExposingCredentials() {
         assertThat(call(HttpMethod.GET,"/api/v1/equipments",null,null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
@@ -91,6 +91,28 @@ class BackendIntegrationTest {
         assertThat(call(HttpMethod.GET,"/api/v1/equipments/"+other+"/history",null,staff).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(call(HttpMethod.POST,"/api/v1/repair-requests",Map.of("equipmentId",other,"issueDescription","Báo ngoài khoa"),staff).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(call(HttpMethod.POST,"/api/v1/equipments",equipment("ILLEGAL"),staff).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+    @Test void equipmentStatusChartCountsCurrentAssetsAndRespectsDepartmentScope() {
+        String route="/api/v1/equipments/status-by-department";
+        String admin=token("admin");
+        String code="CHART-"+UUID.randomUUID();
+        int department=jdbc.queryForObject("INSERT INTO departments(code,name) VALUES(?,?) RETURNING id",Integer.class,code,code);
+        for(String status:List.of("DANG_SU_DUNG","HONG","BAO_TRI","CHUA_SU_DUNG","DA_THANH_LY")) {
+            var input=equipment(code.substring(0,20)+status);
+            input.put("departmentId",department);
+            long eq=key(created("/api/v1/equipments",input,admin));
+            jdbc.update("UPDATE equipments SET status=? WHERE id=?",status,eq);
+        }
+        List<Map> rows=(List<Map>)call(HttpMethod.GET,route,null,token("manager")).getBody().get("rows");
+        assertThat(rows).filteredOn(r->r.get("departmentId").equals(department)).singleElement().satisfies(r->
+            assertThat(r).containsEntry("inUse",1).containsEntry("unused",1).containsEntry("broken",1).containsEntry("maintenance",1));
+        jdbc.update("UPDATE equipments SET status='DA_THANH_LY' WHERE department_id=?",department);
+        rows=(List<Map>)call(HttpMethod.GET,route,null,admin).getBody().get("rows");
+        assertThat(rows).filteredOn(r->r.get("departmentId").equals(department)).singleElement().satisfies(r->
+            assertThat(r).containsEntry("inUse",0).containsEntry("broken",0).containsEntry("maintenance",0).containsEntry("unused",0));
+        List<Map> staffRows=(List<Map>)call(HttpMethod.GET,route,null,token("staff")).getBody().get("rows");
+        assertThat(staffRows).isNotEmpty().allSatisfy(r->assertThat(((Number)r.get("departmentId")).longValue()).isEqualTo(id("departments","KHOA-A")));
+        assertThat(call(HttpMethod.GET,route,null,null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
     @Test void createsPersistsAndValidatesEquipment() {
         String admin=token("admin"); var input=equipment("TEST-"+UUID.randomUUID());
@@ -127,9 +149,62 @@ class BackendIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT status FROM repair_requests WHERE id=?",String.class,request)).isEqualTo("DANG_SUA");
         completion.remove("completedAt");
         assertThat(call(HttpMethod.POST,"/api/v1/repair-requests/"+request+"/complete",completion,tech).getStatusCode()).isEqualTo(HttpStatus.OK);
+        String base="/api/v1/repair-requests/"+request;
+        assertThat(jdbc.queryForObject("SELECT status FROM equipments WHERE id=?",String.class,equipment)).isEqualTo("BAO_TRI");
+        var review=Map.of("version",2,"result","DAT","note","Đã đối chiếu kết quả chạy thử");
+        assertThat(call(HttpMethod.POST,base+"/review",review,staff).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(call(HttpMethod.POST,base+"/receive",Map.of("version",2),staff).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        String manager=token("manager");
+        assertThat(call(HttpMethod.POST,base+"/review",review,manager).getBody()).containsEntry("status","CHO_BAN_GIAO");
+        assertThat(call(HttpMethod.POST,base+"/review",review,manager).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.POST,base+"/receive",Map.of("version",3),admin).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(call(HttpMethod.POST,base+"/receive",Map.of("version",2),staff).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.POST,base+"/receive",Map.of("version",3),staff).getBody()).containsEntry("status","DA_XU_LY");
         assertThat(jdbc.queryForObject("SELECT status FROM equipments WHERE id=?",String.class,equipment)).isEqualTo("DANG_SU_DUNG");
         Map history=call(HttpMethod.GET,"/api/v1/equipments/"+equipment+"/history",null,staff).getBody();
         assertThat((List)history.get("repairs")).hasSize(1);
+    }
+    @Test void failedOneOffMaintenanceRequiresFreshPassingEvidenceAndSurvivesShiftChange() {
+        String admin=token("admin"), tech=token("technician"), staff=token("staff");
+        long eq=createEquipment(admin);
+        String date=java.time.LocalDate.now().toString();
+        long plan=key(created("/api/v1/care/maintenances",Map.of("equipmentId",eq,"title","Kiểm tra nguồn","startDate",date),tech));
+        String logs="/api/v1/care/maintenances/"+plan+"/logs";
+        created(logs,Map.of("version",0,"performedDate",date,"resultStatus","KHONG_DAT","notes","Nguồn không ổn định"),tech);
+        String list="/api/v1/care/corrective-actions?equipmentId="+eq;
+        List<Map> tasks=(List<Map>)call(HttpMethod.GET,list,null,staff).getBody().get("items");
+        assertThat(tasks).singleElement().satisfies(t->assertThat(t).containsEntry("reason","Nguồn không ổn định"));
+        String task="/api/v1/care/corrective-actions/"+key(tasks.get(0));
+        assertThat(call(HttpMethod.POST,task+"/claim",Map.of("version",0,"dueDate",date),staff).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(call(HttpMethod.POST,task+"/claim",Map.of("version",0,"dueDate",date),tech).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        var close=Map.of("version",1,"resolutionNote","Đã thay nguồn và kiểm tra lại");
+        assertThat(call(HttpMethod.POST,task+"/resolve",close,tech).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        Map proof=created(logs,Map.of("version",1,"performedDate",date,"resultStatus","DAT","notes","Đạt khi kiểm tra lại"),tech);
+        assertThat(call(HttpMethod.POST,task+"/resolve",close,tech).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        tasks=(List<Map>)call(HttpMethod.GET,list,null,staff).getBody().get("items");
+        assertThat(tasks.get(0)).containsEntry("verifiedLogId",proof.get("id")).containsEntry("status","HOAN_THANH");
+    }
+    @Test void failedInspectionPreventsHandoverUntilVerifiedForTheSameDevice() {
+        String admin=token("admin"),tech=token("technician"),staff=token("staff");
+        long eq=createEquipment(admin);
+        String base="/api/v1/repair-requests/"+key(report(eq,staff));
+        call(HttpMethod.POST,base+"/accept",null,tech);
+        call(HttpMethod.POST,base+"/complete",Map.of("version",1,"repairCost",1,"repairDetails","Đã sửa","resultStatus","PHUC_HOI"),tech);
+        call(HttpMethod.POST,base+"/review",Map.of("version",2,"result","DAT","note","Đã chạy thử"),admin);
+        String date=java.time.LocalDate.now().toString();
+        var inspection=new HashMap<String,Object>(Map.of("equipmentId",eq,"inspectionDate",date,"nextInspectionDate",date,"inspectionBody","Đơn vị thử","certificateNumber","KD-1","result","KHONG_DAT"));
+        created("/api/v1/care/inspections",inspection,tech);
+        assertThat(call(HttpMethod.POST,base+"/receive",Map.of("version",3),staff).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        String task="/api/v1/care/corrective-actions/"+jdbc.queryForObject("SELECT id FROM corrective_actions WHERE equipment_id=?",Long.class,eq);
+        call(HttpMethod.POST,task+"/claim",Map.of("version",0,"dueDate",date),tech);
+        inspection.put("result","DAT"); inspection.put("equipmentId",createEquipment(admin));
+        created("/api/v1/care/inspections",inspection,tech);
+        var close=Map.of("version",1,"resolutionNote","Kiểm định lại theo chứng nhận");
+        assertThat(call(HttpMethod.POST,task+"/resolve",close,tech).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        inspection.put("equipmentId",eq);inspection.put("certificateNumber","KD-2");
+        created("/api/v1/care/inspections",inspection,tech);
+        assertThat(call(HttpMethod.POST,task+"/resolve",close,tech).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(call(HttpMethod.POST,base+"/receive",Map.of("version",3),staff).getBody()).containsEntry("status","DA_XU_LY");
     }
     @Test void unsuccessfulRepairDoesNotMarkEquipmentAsWorking() {
         String admin=token("admin"),tech=token("technician"); long equipment=createEquipment(admin);
@@ -137,6 +212,23 @@ class BackendIntegrationTest {
         call(HttpMethod.POST,"/api/v1/repair-requests/"+request+"/accept",null,tech);
         assertThat(call(HttpMethod.POST,"/api/v1/repair-requests/"+request+"/complete",Map.of("version",1,"repairCost",0,"repairDetails","Cần thay linh kiện","resultStatus","CHUA_PHUC_HOI"),tech).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(jdbc.queryForObject("SELECT status FROM equipments WHERE id=?",String.class,equipment)).isEqualTo("HONG");
+    }
+    @Test void rejectedReviewKeepsTheEvidenceAndReturnsToTheRepairQueue() {
+        String admin=token("admin"),manager=token("manager");
+        long equipment=createEquipment(admin);
+        long request=((Number)report(equipment,admin).get("id")).longValue();
+        String base="/api/v1/repair-requests/"+request;
+        call(HttpMethod.POST,base+"/accept",null,admin);
+        call(HttpMethod.POST,base+"/complete",Map.of("version",1,"repairCost",10,"repairDetails","Thay dây","resultStatus","PHUC_HOI"),admin);
+        var review=Map.of("version",2,"result","KHONG_DAT","note","Màn hình vẫn tắt khi chạy thử");
+        assertThat(call(HttpMethod.POST,base+"/review",review,admin).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(call(HttpMethod.POST,base+"/review",review,manager).getBody()).containsEntry("status","CHO_XU_LY");
+        assertThat(call(HttpMethod.POST,base+"/accept",null,admin).getBody()).containsEntry("status","DANG_SUA");
+        assertThat(call(HttpMethod.POST,base+"/complete",Map.of("version",4,"repairCost",20,"repairDetails","Thay nguồn","resultStatus","PHUC_HOI"),admin).getBody()).containsEntry("status","CHO_NGHIEM_THU");
+        Map history=call(HttpMethod.GET,"/api/v1/equipments/"+equipment+"/history",null,manager).getBody();
+        List<Map> attempts=(List<Map>)history.get("repairs");
+        assertThat(attempts).hasSize(2);
+        assertThat(attempts.get(1)).containsEntry("reviewResult","KHONG_DAT").containsEntry("reviewNote",review.get("note"));
     }
     @Test void acceptsOnlyOnceUnderConcurrentRequests() throws Exception {
         String admin=token("admin"),tech=token("technician"); long request=((Number)report(createEquipment(admin),admin).get("id")).longValue();
@@ -251,16 +343,61 @@ class BackendIntegrationTest {
     }
     private HttpHeaders bearer(String token){var h=new HttpHeaders();h.setBearerAuth(token);return h;}
     @Test void transfersAtomicallyAndRejectsStaleAndOpenRepairChanges(){
-        String admin=token("admin"),staff=token("staff");long eq=createEquipment(admin),b=id("departments","KHOA-B");
-        Map input=Map.of("equipmentId",eq,"equipmentVersion",0,"toDepartmentId",b,"transferDate",java.time.LocalDate.now().toString(),"reason","Điều chuyển thử");
+        String admin=token("admin"),staff=token("staff");long a=id("departments","KHOA-A"),b=id("departments","KHOA-B");
+        var spec=equipment("TRANSFER-"+UUID.randomUUID());spec.put("departmentId",b);
+        long eq=key(created("/api/v1/equipments",spec,admin));
+        Map input=Map.of("equipmentId",eq,"equipmentVersion",0,"toDepartmentId",a,"transferDate",java.time.LocalDate.now().toString(),"reason","Điều chuyển thử");
         assertThat(call(HttpMethod.POST,"/api/v1/assets/transfers",input,staff).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         Map transfer=created("/api/v1/assets/transfers",input,admin);
         var approved=call(HttpMethod.POST,"/api/v1/assets/transfers/"+key(transfer)+"/approve",decision(transfer),admin);assertThat(approved.getStatusCode()).isEqualTo(HttpStatus.OK);
+        String base="/api/v1/assets/transfers/"+key(transfer);
+        assertThat(approved.getBody()).containsEntry("status","CHO_NHAN");
         assertThat(jdbc.queryForObject("SELECT department_id FROM equipments WHERE id=?",Long.class,eq)).isEqualTo(b);
         assertThat(call(HttpMethod.GET,"/api/v1/equipments/"+eq,null,staff).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(call(HttpMethod.GET,base,null,staff).getBody()).containsEntry("receivingMember",true);
+        assertThat(call(HttpMethod.POST,base+"/receive",Map.of("version",1),admin).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(call(HttpMethod.POST,base+"/receive",Map.of("version",0),staff).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.POST,base+"/decline-receipt",Map.of("version",1),staff).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.POST,base+"/decline-receipt",Map.of("version",1,"note","Chưa giao đúng máy"),staff).getBody()).containsEntry("status","TU_CHOI_NHAN");
+        assertThat(jdbc.queryForObject("SELECT department_id FROM equipments WHERE id=?",Long.class,eq)).isEqualTo(b);
+        var replacement=created("/api/v1/assets/transfers",input,admin);
+        String next="/api/v1/assets/transfers/"+key(replacement);
+        call(HttpMethod.POST,next+"/approve",decision(replacement),admin);
+        assertThat(call(HttpMethod.POST,next+"/receive",Map.of("version",1),staff).getBody()).containsEntry("status","DA_NHAN");
+        assertThat(call(HttpMethod.POST,next+"/receive",Map.of("version",1),staff).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(jdbc.queryForObject("SELECT department_id FROM equipments WHERE id=?",Long.class,eq)).isEqualTo(a);
+        assertThat(call(HttpMethod.GET,"/api/v1/equipments/"+eq,null,staff).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(call(HttpMethod.POST,"/api/v1/assets/transfers/"+key(transfer)+"/approve",decision(transfer),admin).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         long broken=createEquipment(admin);report(broken,staff);
         assertThat(call(HttpMethod.POST,"/api/v1/assets/transfers",Map.of("equipmentId",broken,"equipmentVersion",1,"toDepartmentId",b,"transferDate",java.time.LocalDate.now().toString(),"reason","Không hợp lệ"),admin).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+    @Test void procurementOverviewUsesPendingRequestsAndInventoryOfTheSameTypeAndWard(){
+        String admin=token("admin"), manager=token("manager"), staff=token("staff");
+        String path="/api/v1/assets/procurements";
+        Map dep=created("/api/v1/departments",Map.of("code","D-"+UUID.randomUUID(),"name","Khoa mua sắm"),admin);
+        long ward=key(dep), device=id("devices","DEV-DEMO");
+        Map input=equipment("MS-"+UUID.randomUUID());input.put("departmentId",ward);
+        created("/api/v1/equipments",input,admin);
+        var demand=new HashMap<String,Object>(Map.of("departmentId",ward,"deviceId",device,"title","Máy bổ sung","estimatedCost",8000));
+        assertThat(call(HttpMethod.POST,path,demand,admin).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        demand.put("requestedQuantity",2);
+        Map request=created(path,demand,admin);
+        String overview=path+"/overview?departmentId="+ward;
+        assertThat(call(HttpMethod.GET,overview,null,staff).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        Map snapshot=call(HttpMethod.GET,overview,null,manager).getBody();
+        Map tickets=(Map)snapshot.get("tickets");
+        assertThat(tickets).containsEntry("totalItems",1);
+        Map row=(Map)((List)tickets.get("items")).get(0);
+        assertThat(row).containsEntry("requestedQuantity",2).containsEntry("working",1).containsEntry("unavailable",0);
+        Map bar=((List<Map>)snapshot.get("departments")).stream().filter(d -> key(d)==ward).findFirst().orElseThrow();
+        assertThat(bar).containsEntry("requests",1);
+        assertThat(((Number)bar.get("estimatedCost")).doubleValue()).isEqualTo(8000d);
+        assertThat((Map)call(HttpMethod.GET,overview+"&noWorking=true",null,manager).getBody().get("tickets")).containsEntry("totalItems",0);
+        jdbc.update("UPDATE equipments SET status='HONG' WHERE department_id=?",ward);
+        assertThat((Map)call(HttpMethod.GET,overview+"&noWorking=true",null,manager).getBody().get("tickets")).containsEntry("totalItems",1);
+        assertThat(call(HttpMethod.POST,path+"/"+key(request)+"/approve",decision(request),manager).getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map refreshed=call(HttpMethod.GET,overview,null,manager).getBody();
+        assertThat((Map)refreshed.get("tickets")).containsEntry("totalItems",0);
     }
     @Test void procurementUsesPrincipalAndDepartmentAndLiquidationKeepsHistory(){
         String admin=token("admin"),staff=token("staff"),manager=token("manager");
@@ -288,6 +425,34 @@ class BackendIntegrationTest {
         assertThat(call(HttpMethod.PUT,route,result,admin).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         Map current=call(HttpMethod.GET,"/api/v1/assets/inventories/"+id,null,admin).getBody();assertThat(call(HttpMethod.POST,"/api/v1/assets/inventories/"+id+"/close",decision(current),admin).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(call(HttpMethod.PUT,route,Map.of("version",1,"present",false,"notes","Đã đóng"),admin).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+    @Test void issuesEarliestValidLotsAndTracesToReceivingWard(){
+        String admin=token("admin");
+        String suffix=UUID.randomUUID().toString();
+        long item=key(created("/api/v1/administration/catalogs/supply-categories",Map.of("code","LOT-"+suffix,"name","Vật tư thử lô"),admin));
+        String receipt="/api/v1/stock/receipt",allocate="/api/v1/stock/allocate";
+        var today=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        for(int days:new int[]{60,-1,0}){
+            var payload=new HashMap<String,Object>(Map.of("supplyCategoryId",item,"quantity",3,"lotNumber",suffix+days,
+                "expiryDate",today.plusDays(days).toString(),"reference","Nhập lô","requestKey",UUID.randomUUID().toString()));
+            created(receipt,payload,admin);
+            created(receipt,payload,admin);
+            payload.put("lotNumber","OTHER");
+            assertThat(call(HttpMethod.POST,receipt,payload,admin).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        }
+        var issue=new HashMap<String,Object>(Map.of("supplyCategoryId",item,"quantity",5,"reference","Cấp khoa A","departmentId",id("departments","KHOA-A"),"requestKey",suffix));
+        created(allocate,issue,admin);
+        created(allocate,issue,admin);
+        issue.put("requestKey",UUID.randomUUID().toString());issue.put("quantity",2);
+        assertThat(call(HttpMethod.POST,allocate,issue,admin).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        var trace=(List<Map>)call(HttpMethod.GET,"/api/v1/stock/lot-trace?q="+suffix,null,admin).getBody().get("items");
+        assertThat(trace).hasSize(5);
+        assertThat(trace.stream().filter(x->"ALLOCATION".equals(x.get("kind"))).toList())
+            .allSatisfy(x->assertThat(x.get("departmentName")).isNotNull())
+            .extracting(x->x.get("lotNumber"),x->x.get("quantity")).containsExactlyInAnyOrder(tuple(suffix+"0",3),tuple(suffix+"60",2));
+        assertThat(jdbc.queryForObject("SELECT remaining FROM stock_lots WHERE lot_number=?",Integer.class,suffix+"-1")).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT quantity_in_stock FROM supplies_inventory WHERE supply_category_id=?",Integer.class,item)).isEqualTo(4);
+        assertThat(call(HttpMethod.GET,"/api/v1/stock/lots?q="+suffix,null,token("staff")).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
     @Test void stockRetriesAreIdempotentAndConcurrentAllocationsCannotOverdraw() throws Exception{
         String admin=token("admin"),staff=token("staff");Map category=created("/api/v1/administration/catalogs/supply-categories",Map.of("code","VT-"+UUID.randomUUID(),"name","Vật tư test"),admin);long id=key(category);
@@ -377,11 +542,26 @@ class BackendIntegrationTest {
         org.flywaydb.core.Flyway.configure().dataSource(url,"postgres","").schemas("upgrade_probe").defaultSchema("upgrade_probe").target("2").load().migrate();
         try(var connection=java.sql.DriverManager.getConnection(url,"postgres","");var statement=connection.createStatement()){
             statement.execute("SET search_path=upgrade_probe");statement.execute("INSERT INTO users(display_name,username,email,password) VALUES('Dữ liệu cũ','existing','existing@example.test','test-only-unused-hash')");statement.execute("INSERT INTO roles(name) VALUES('ADMIN')");statement.execute("INSERT INTO supply_categories(code,name) VALUES('OLD','Vật tư cũ')");statement.execute("INSERT INTO supplies_inventory(supply_category_id,quantity_in_stock) SELECT id,5 FROM supply_categories WHERE code='OLD'");
+            statement.execute("INSERT INTO departments(code,name) VALUES('A','Khoa A'),('B','Khoa B')");
+            statement.execute("INSERT INTO equipment_categories(code,name) VALUES('C','Loại mẫu')");
+            statement.execute("INSERT INTO devices(category_id,code,name) VALUES(1,'D','Thiết bị mẫu')");
+            statement.execute("INSERT INTO equipments(code,title,department_id,device_id) VALUES('E','Máy đang dùng',2,1)");
+            statement.execute("INSERT INTO equipment_transfers(equipment_id,from_department_id,to_department_id,transfer_date,status) VALUES(1,1,2,now(),'DA_DUYET')");
+            statement.execute("INSERT INTO repair_requests(equipment_id,requested_by_user_id,request_date,issue_description,status) VALUES(1,1,now(),'Phiếu lịch sử','DA_XU_LY')");
+            statement.execute("INSERT INTO repairs(repair_request_id,equipment_id,start_date,completed_date,repair_details,result_status) VALUES(1,1,now(),now(),'Đã sửa','PHUC_HOI')");
+            statement.execute("INSERT INTO maintenances(equipment_id,title,start_date) VALUES(1,'Kế hoạch cần xử lý',CURRENT_DATE),(1,'Kế hoạch đã đạt',CURRENT_DATE)");
+            statement.execute("INSERT INTO maintenance_logs(maintenance_id,performed_date,result_status,notes) VALUES(1,now(),'KHONG_DAT','Lỗi nguồn'),(2,now()-interval '1 day','KHONG_DAT','Kết quả cũ'),(2,now(),'DAT','Đạt')");
+            statement.execute("INSERT INTO equipment_inspections(equipment_id,inspection_date,next_inspection_date,certificate_number,result) VALUES(1,CURRENT_DATE,CURRENT_DATE,'KD-01','KHONG_DAT')");
         }
         org.flywaydb.core.Flyway.configure().dataSource(url,"postgres","").schemas("upgrade_probe").defaultSchema("upgrade_probe").load().migrate();
         assertThat(jdbc.queryForObject("SELECT username FROM upgrade_probe.users",String.class)).isEqualTo("existing");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM upgrade_probe.role_permissions",Integer.class)).isEqualTo(5);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM upgrade_probe.role_permissions",Integer.class)).isEqualTo(8);
         assertThat(jdbc.queryForObject("SELECT balance_after FROM upgrade_probe.stock_movements WHERE kind='OPENING'",Integer.class)).isEqualTo(5);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM upgrade_probe.corrective_actions WHERE resolved_at IS NULL",Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT reason FROM upgrade_probe.corrective_actions WHERE maintenance_log_id IS NOT NULL",String.class)).isEqualTo("Lỗi nguồn");
+        assertThat(jdbc.queryForObject("SELECT status FROM upgrade_probe.equipment_transfers WHERE receipt_at IS NULL",String.class)).isEqualTo("DA_DUYET");
+        assertThat(jdbc.queryForObject("SELECT status FROM upgrade_probe.repair_requests",String.class)).isEqualTo("DA_XU_LY");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM upgrade_probe.repairs WHERE reviewed_at IS NULL AND received_at IS NULL",Integer.class)).isEqualTo(1);
     }
     @Test void providerGroupsAndProjectReferencesSurviveEquipmentReads(){
         String admin=token("admin");String suffix=UUID.randomUUID().toString();Map category=created("/api/v1/administration/catalogs/categories",Map.of("code","C-"+suffix,"name","Nhóm đối chiếu"),admin);

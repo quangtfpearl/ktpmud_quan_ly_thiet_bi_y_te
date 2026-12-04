@@ -1,6 +1,7 @@
 package vn.edu.qltbyt.stock;
 
 import java.util.*;
+import java.time.LocalDate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.qltbyt.common.*;
@@ -10,15 +11,36 @@ import vn.edu.qltbyt.identity.*;
 public class StockService {
     private final Db db;private final DomainSupport domain;
     public StockService(Db db,DomainSupport domain){this.db=db;this.domain=domain;}
-    public PageResult<Map<String,Object>> list(CurrentUser u,String kind,int page,int size){
+    public PageResult<Map<String,Object>> list(CurrentUser u,String kind,String q,int page,int size){
         u.require("STOCK_READ");PageResult.validate(page,size);String select,base;
         switch(kind){
-            case "balances"->{select="SELECT s.*,c.code,c.name,(s.quantity_in_stock<=s.min_required_quantity) AS low_stock";base=" FROM supplies_inventory s JOIN supply_categories c ON c.id=s.supply_category_id";}
+            case "lots"->{select="SELECT s.*,c.code,c.name,(s.expiry_date<(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date) AS expired";base=" FROM stock_lots s JOIN supply_categories c ON c.id=s.supply_category_id";}
+            case "lot-trace"->{
+                select="SELECT s.id,c.name,l.lot_number,l.expiry_date,m.kind,s.quantity,d.name AS department_name,e.code AS equipment_code,m.reference,m.occurred_at";
+                base=" FROM stock_movement_lots s JOIN stock_lots l ON l.id=s.lot_id JOIN supply_categories c ON c.id=l.supply_category_id JOIN stock_movements m ON m.id=s.movement_id LEFT JOIN supply_allocations a ON a.id=m.allocation_id LEFT JOIN departments d ON d.id=a.department_id LEFT JOIN equipments e ON e.id=a.equipment_id";
+            }
+            case "balances"->{
+                String available="s.quantity_in_stock-coalesce(l.expired_quantity,0)";
+                select="SELECT s.*,c.code,c.name,"+available+" AS available_quantity,("+available+"<=s.min_required_quantity) AS low_stock";
+                base="""
+                     FROM supplies_inventory s JOIN supply_categories c ON c.id=s.supply_category_id
+                     LEFT JOIN (SELECT supply_category_id,sum(remaining) AS expired_quantity FROM stock_lots
+                         WHERE expiry_date<(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date GROUP BY supply_category_id) l
+                     ON l.supply_category_id=s.supply_category_id
+                    """;
+            }
             case "movements"->{select="SELECT s.*,c.name,c.code,u.display_name AS actor_name";base=" FROM stock_movements s JOIN supply_categories c ON c.id=s.supply_category_id LEFT JOIN users u ON u.id=s.performed_by_user_id";}
             case "allocations"->{select="SELECT s.*,c.name,c.code,d.name AS department_name,e.code AS equipment_code";base=" FROM supply_allocations s JOIN supply_categories c ON c.id=s.supply_category_id LEFT JOIN departments d ON d.id=s.department_id LEFT JOIN equipments e ON e.id=s.equipment_id";}
             default->throw ApiException.missing();
         }
-        var p=Db.params("limit",size,"offset",(long)page*size);return PageResult.of(db.list(select+base+" ORDER BY s.id DESC LIMIT :limit OFFSET :offset",p),page,size,db.scalar("SELECT count(*)"+base,p));
+        var p=Db.params("limit",size,"offset",(long)page*size);
+        if(q!=null && !q.isBlank() && (kind.equals("lots") || kind.equals("lot-trace"))){
+            String lot=kind.equals("lots")?"s.lot_number":"l.lot_number";
+            base+=" WHERE position(lower(:q) in lower(concat_ws(' ',c.code,c.name,"+lot+")))>0";
+            p.put("q",q.trim());
+        }
+        String order=kind.equals("lots")?"s.expiry_date,s.id":"s.id DESC";
+        return PageResult.of(db.list(select+base+" ORDER BY "+order+" LIMIT :limit OFFSET :offset",p),page,size,db.scalar("SELECT count(*)"+base,p));
     }
     @Transactional public Map<String,Object> threshold(CurrentUser u,long category,Map<String,Object> body){
         u.require("STOCK_MANAGE");Input in=new Input(body);domain.reference("supply_categories",category);
@@ -39,19 +61,64 @@ public class StockService {
         var stock=db.one("SELECT * FROM supplies_inventory WHERE supply_category_id=:id FOR UPDATE",Db.params("id",category));
         var previous=db.find("SELECT m.*,a.department_id,a.equipment_id FROM stock_movements m LEFT JOIN supply_allocations a ON a.id=m.allocation_id WHERE request_key=:key",Db.params("key",key));
         String type=kind.equals("receipt")?"RECEIPT":"ALLOCATION";
+        String lotNumber=in.text("lotNumber",80,false);
+        LocalDate expiry=in.date("expiryDate",false);
+        if((lotNumber==null)!=(expiry==null) || (lotNumber!=null && !kind.equals("receipt")))
+            throw ApiException.bad("Nhập cùng số lô và hạn dùng trên phiếu nhập. Khi cấp phát, hệ thống chọn lô theo hạn dùng.");
         if(previous.isPresent()){
             var r=previous.get();
             if(Db.id(r,"supplyCategoryId")!=category||Db.id(r,"quantity")!=quantity||Db.id(r,"performedByUserId")!=u.id()||!type.equals(r.get("kind"))||!reference.equals(r.get("reference"))||!same(provider,r.get("providerId"))||!same(department,r.get("departmentId"))||!same(equipment,r.get("equipmentId")))throw ApiException.conflict("Mã giao dịch đã dùng cho nội dung khác.");
+            if(kind.equals("receipt")){
+                var old=db.find("SELECT l.lot_number,l.expiry_date FROM stock_movement_lots x JOIN stock_lots l ON l.id=x.lot_id WHERE x.movement_id=:id",Db.params("id",r.get("id"))).orElse(Map.of());
+                if(!Objects.equals(lotNumber,old.get("lotNumber")) || !Objects.equals(expiry,old.get("expiryDate")))
+                    throw ApiException.conflict("Mã giao dịch đã dùng cho lô khác.");
+            }
             return r;
         }
         if(target!=null&&"DA_THANH_LY".equals(target.get("status")))throw ApiException.conflict("Không cấp phát mới cho thiết bị đã thanh lý.");
         long current=Db.id(stock,"quantityInStock"),next=kind.equals("receipt")?current+quantity:current-quantity;
         if(next<0)throw ApiException.conflict("Tồn kho không đủ để cấp phát.");if(next>Integer.MAX_VALUE)throw ApiException.bad("Tồn kho vượt giới hạn.");
+        boolean tracked=db.scalar("SELECT count(*) FROM stock_lots WHERE supply_category_id=:category",Db.params("category",category))>0;
+        if(kind.equals("receipt") && tracked && lotNumber==null) throw ApiException.bad("Vật tư này đang quản lý theo lô. Cần nhập số lô và hạn dùng.");
+        if(lotNumber!=null && !tracked && current>0) throw ApiException.conflict("Vật tư còn tồn chưa xác định lô. Hãy đối chiếu tồn cũ hoặc dùng mã vật tư quản lý theo lô riêng.");
         Long allocation=null;
         if(kind.equals("allocate"))allocation=db.insert("INSERT INTO supply_allocations(supply_category_id,department_id,equipment_id,allocated_quantity,allocated_date,allocated_by_user_id) VALUES(:category,:dep,:eq,:quantity,now(),:actor) RETURNING id",Db.params("category",category,"dep",department,"eq",equipment,"quantity",quantity,"actor",u.id()));
         db.update("UPDATE supplies_inventory SET quantity_in_stock=:next,version=version+1 WHERE supply_category_id=:category",Db.params("next",next,"category",category));
         long id=db.insert("INSERT INTO stock_movements(supply_category_id,kind,quantity,balance_after,provider_id,allocation_id,reference,request_key,performed_by_user_id) VALUES(:category,:kind,:quantity,:balance,:provider,:allocation,:reference,:key,:actor) RETURNING id",Db.params("category",category,"kind",type,"quantity",quantity,"balance",next,"provider",provider,"allocation",allocation,"reference",reference,"key",key,"actor",u.id()));
+        if(lotNumber!=null) receiveLot(category,id,lotNumber,expiry,quantity);
+        if(kind.equals("allocate") && tracked) issueLots(category,id,quantity);
         return db.one("SELECT * FROM stock_movements WHERE id=:id",Db.params("id",id));
+    }
+    private void receiveLot(long category,long movement,String number,LocalDate expiry,int quantity){
+        var p=Db.params("category",category,"number",number,"expiry",expiry,"quantity",quantity);
+        var lot=db.find("""
+            INSERT INTO stock_lots(supply_category_id,lot_number,expiry_date,remaining)
+            VALUES(:category,:number,:expiry,:quantity)
+            ON CONFLICT(supply_category_id,lot_number) DO UPDATE SET remaining=stock_lots.remaining+excluded.remaining
+            WHERE stock_lots.expiry_date=excluded.expiry_date RETURNING id
+            """,p).orElseThrow(()->ApiException.conflict("Lô đã có hạn dùng khác. Hãy đối chiếu nhãn lô."));
+        recordLot(movement,Db.id(lot,"id"),quantity);
+    }
+    private void issueLots(long category,long movement,int quantity){
+        // move() holds the category balance lock until both the ledger and lots commit.
+        var lots=db.list("""
+            SELECT id,remaining FROM stock_lots WHERE supply_category_id=:category AND remaining>0
+            AND expiry_date>=(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date ORDER BY expiry_date,id
+            """,Db.params("category",category));
+        int outstanding=quantity;
+        for(var lot:lots){
+            long lotId=Db.id(lot,"id");
+            int issued=(int)Math.min(outstanding,Db.id(lot,"remaining"));
+            db.update("UPDATE stock_lots SET remaining=remaining-:qty WHERE id=:id",Db.params("qty",issued,"id",lotId));
+            recordLot(movement,lotId,issued);
+            outstanding-=issued;
+            if(outstanding==0)return;
+        }
+        throw ApiException.conflict("Số lượng còn hạn dùng không đủ để cấp phát.");
+    }
+    private void recordLot(long movement,long lot,int quantity){
+        db.update("INSERT INTO stock_movement_lots(movement_id,lot_id,quantity) VALUES(:movement,:lot,:quantity)",
+            Db.params("movement",movement,"lot",lot,"quantity",quantity));
     }
     private boolean same(Long expected,Object actual){return expected==null?actual==null:actual instanceof Number n&&expected.longValue()==n.longValue();}
 }

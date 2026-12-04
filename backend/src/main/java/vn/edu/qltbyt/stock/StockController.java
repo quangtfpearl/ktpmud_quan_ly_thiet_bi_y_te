@@ -7,7 +7,7 @@ import vn.edu.qltbyt.identity.CurrentUser;
 @RestController @RequestMapping("/api/v1/stock")
 public class StockController {
     private final StockService service;public StockController(StockService service){this.service=service;}
-    @GetMapping("/{kind}") public PageResult<Map<String,Object>> list(@AuthenticationPrincipal CurrentUser u,@PathVariable String kind,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){return service.list(u,kind,page,size);}
+    @GetMapping("/{kind}") public PageResult<Map<String,Object>> list(@AuthenticationPrincipal CurrentUser u,@PathVariable String kind,@RequestParam(required=false) String q,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){return service.list(u,kind,q,page,size);}
     @PostMapping("/{kind:receipt|allocate}") @ResponseStatus(org.springframework.http.HttpStatus.CREATED) public Map<String,Object> move(@AuthenticationPrincipal CurrentUser u,@PathVariable String kind,@RequestBody Map<String,Object> body){return service.move(u,kind,body);}
     @PutMapping("/balances/{category}/threshold") public Map<String,Object> threshold(@AuthenticationPrincipal CurrentUser u,@PathVariable long category,@RequestBody Map<String,Object> body){return service.threshold(u,category,body);}
 }

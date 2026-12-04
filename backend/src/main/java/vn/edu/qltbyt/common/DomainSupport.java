@@ -13,8 +13,8 @@ public class DomainSupport {
         db.one("SELECT d.id FROM departments d WHERE d.id=:id AND "+w,Db.params("id",id,"user",u.id()));
     }
     public Map<String,Object> lockEquipment(CurrentUser u,long id,boolean retiredAllowed) {
-        scope.equipment(u,id);
-        var e=db.one("SELECT * FROM equipments WHERE id=:id FOR UPDATE",Db.params("id",id));
+        u.require("EQUIPMENT_READ");
+        var e=db.one("SELECT e.* FROM equipments e WHERE e.id=:id AND "+scope.equipmentPredicate(u,"e")+" FOR UPDATE OF e",Db.params("id",id,"scopeUser",u.id()));
         if(!retiredAllowed&&"DA_THANH_LY".equals(e.get("status")))throw ApiException.conflict("Thiết bị đã thanh lý.");
         return e;
     }

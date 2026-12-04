@@ -1,0 +1,18 @@
+.procurement-panel { margin: 20px 0; padding: clamp(16px, 3vw, 28px); }
+.procurement-panel h3 { font-size: 1rem; }
+.demand-summary { overflow: auto; max-height: 320px; margin-bottom: 20px; }
+.demand-summary table { border-collapse: collapse; width: 100%; min-width: 0; }
+.demand-summary caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
+.demand-summary th, .demand-summary td { text-align: right; padding: 8px; border-bottom: 1px solid #dce8e6; font-variant-numeric: tabular-nums; }
+.demand-summary th:first-child { text-align: left; }
+.demand-summary button { background: transparent; border: 0; color: #166b61; text-align: left; padding: 4px 0; cursor: pointer; font: inherit; }
+.demand-summary button:hover, .demand-summary button[aria-pressed=true] { text-decoration: underline; }
+.demand-summary tr.selected { background: #edf7f5; }
+.demand-summary small { display: block; }
+.demand-list article { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 0; border-top: 1px solid #dce8e6; overflow-wrap: anywhere; }
+.demand-list h4, .demand-list p { margin: 4px 0; }
+.demand-list small, .demand-list p { color: #486160; }
+.demand-actions { display: grid; gap: 8px; }
+.demand-actions > div { display: flex; gap: 8px; }
+.demand-filter { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.demand-filter input { width: 1rem; height: 1rem; flex: 0 0 auto; }

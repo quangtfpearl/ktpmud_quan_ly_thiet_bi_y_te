@@ -48,3 +48,11 @@ Các E2E mới chỉ chấp nhận localhost, lấy mật khẩu từ file local
 - Cấu hình CI mới chỉ được soạn, chưa có run GitHub. Chưa build Docker tại máy này, chưa kết nối hoặc nâng schema Neon trong phiên 01/11.
 - Các quy tắc [IMPL-13–22](../12-hoan-thien-nghiep-vu.md) cần nhóm review. Gateway vẫn hoãn; NFR định lượng và tài liệu môn học chưa tự được nghiệm thu từ việc test đạt.
 - Bộ test PostgreSQL cần khởi động `initdb`; môi trường sandbox hạn chế tạo tiến trình đã chặn lượt đầu. Kết quả cuối chạy với quyền tạo PostgreSQL tạm trên cổng ngẫu nhiên, tách khỏi DB demo và online.
+
+## Tổng quan mua sắm ngày 04/12/2026
+
+Bộ kiểm thử backend chạy trên PostgreSQL 14.22 tạm với Flyway V8 đạt 40/40 ca. Ca procurementOverviewUsesPendingRequestsAndInventoryOfTheSameTypeAndWard kiểm tra quyền, tổng dự toán, lọc theo trạng thái thiết bị cùng loại tại khoa, số lượng đề xuất và kết quả sau khi duyệt. Giao diện build thành công, 5/5 kiểm thử client đạt. Kịch bản Edge “director reviews the ward demand chart and approves a purchase” đạt qua Gateway local 8081: lập phiếu có loại máy và số lượng, chọn khoa, thử bộ lọc, đăng nhập quản lý phê duyệt và kiểm tra khoa rời biểu đồ sau phiếu cuối cùng. Bản kiểm tra dùng dữ liệu demo trên máy.
+
+## Biểu đồ hiện trạng thiết bị ngày 04/12/2026
+
+Trên PostgreSQL 14.22 tạm, 41/41 ca backend đạt. Ca mới kiểm tra bốn trạng thái, khoa chỉ có máy đã thanh lý, quyền theo khoa và truy cập khi chưa đăng nhập. Frontend build thành công, 5/5 ca client đạt. Một ca Edge qua Gateway local 8081 đăng nhập bằng tài khoản quản lý, bấm khoa có một thiết bị thử, đối chiếu trạng thái đang sử dụng 100%, chọn loại máy rồi chuyển sang khoa khác. Kịch bản tạo một khoa và một máy có mã UI-E2E trong cơ sở dữ liệu demo local.
