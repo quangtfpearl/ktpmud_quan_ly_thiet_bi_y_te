@@ -8,6 +8,8 @@ API mới: `/api/v1/care/{warranties|maintenances|inspections}`, `/care/maintena
 
 ## Mở và chạy trên máy Windows hiện tại
 
+**Dữ liệu trình diễn online (04/12/2026).** Đợt bổ sung đã được duyệt cho dịch vụ Render `ktpmud-demo.onrender.com`. Trong profile cloud, `OnlineHospitalDemo` nạp các khoa, máy, số dư kho và phiếu giả lập có mã danh mục riêng `BV26-`. Tài khoản demo staff được phân công thêm vào khoa Hồi sức tích cực mới. Quá trình chạy trong một giao dịch, khóa khi chạy song song và ghi sự kiện `HOSPITAL_SAMPLE_ADDED` để các lần triển khai sau giữ nguyên kết quả người dùng đã thao tác. Kiểm thử PostgreSQL bao gồm nhập lần hai trên dữ liệu đã có.
+
 **Dữ liệu trình diễn bệnh viện.** Trên máy này, `DB_URL=jdbc:postgresql://127.0.0.1:54329/qltbyt_hospital_demo` trong `.env.local` chọn bộ dữ liệu giả lập gồm sáu khoa, hồ sơ thiết bị, sự cố và phiếu mua sắm. Khi khởi tạo database trống với `APP_DEMO_ENABLED=true`, backend nạp bộ này một lần. Khởi động lại giữ các thay đổi khi thuyết trình. Tên khoa, số máy và kinh phí là dữ liệu minh họa.
 
 Database `qltbyt` lưu dữ liệu của các buổi làm việc và kiểm thử trước. Để mở lại bộ cũ, đổi phần tên database ở cuối `DB_URL` thành `qltbyt` rồi khởi động lại backend. Dùng bộ cũ cho các kịch bản E2E tạo khoa và thiết bị mang mã kiểm thử.

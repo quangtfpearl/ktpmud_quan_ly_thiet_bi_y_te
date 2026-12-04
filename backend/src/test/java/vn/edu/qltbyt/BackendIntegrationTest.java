@@ -49,6 +49,26 @@ class BackendIntegrationTest {
         jdbc.update("DELETE FROM repairs"); jdbc.update("DELETE FROM repair_requests"); jdbc.update("DELETE FROM equipment_users");
         jdbc.update("UPDATE equipments SET status='DANG_SU_DUNG',version=0"); jdbc.update("UPDATE users SET is_active=true");
     }
+    @Test @org.springframework.transaction.annotation.Transactional
+    void onlineHospitalSamplePreservesExistingRecordsAndCanBeRetried() {
+        var importer=new vn.edu.qltbyt.config.OnlineHospitalDemo(jdbc.getDataSource(),jdbc);
+        int oldAssets=jdbc.queryForObject("SELECT count(*) FROM equipments",Integer.class);
+        int oldWards=jdbc.queryForObject("SELECT count(*) FROM departments",Integer.class);
+        int oldMemberships=jdbc.queryForObject("SELECT count(*) FROM department_users",Integer.class);
+        int oldTickets=jdbc.queryForObject("SELECT count(*) FROM procurement_requests",Integer.class);
+        int oldUsers=jdbc.queryForObject("SELECT count(*) FROM users",Integer.class);
+        jdbc.update("UPDATE equipments SET status='HONG' WHERE code='EQ-DEMO-A'");
+        importer.run(null);
+        importer.run(null);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM equipments",Integer.class)).isEqualTo(oldAssets+69);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM departments",Integer.class)).isEqualTo(oldWards+6);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM procurement_requests",Integer.class)).isEqualTo(oldTickets+4);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM department_users",Integer.class)).isEqualTo(oldMemberships+1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users",Integer.class)).isEqualTo(oldUsers);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM repair_requests r JOIN equipments e ON e.id=r.equipment_id WHERE e.code='EQ-DEMO-A'",Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM repair_requests r JOIN equipments e ON e.id=r.equipment_id WHERE e.code LIKE 'BV26-%'",Integer.class)).isEqualTo(9);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_movement_lots ml JOIN stock_lots l ON l.id=ml.lot_id JOIN supply_categories c ON c.id=l.supply_category_id WHERE c.code LIKE 'BV26-%'",Integer.class)).isEqualTo(3);
+    }
     private Map login(String name) {
         var response=http.postForEntity("/api/v1/auth/login",Map.of("username",name,"password",PASSWORD),Map.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK); return response.getBody();
