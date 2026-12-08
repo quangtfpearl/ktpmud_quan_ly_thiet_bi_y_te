@@ -366,7 +366,8 @@ class BackendIntegrationTest {
         String admin=token("admin"),staff=token("staff");long a=id("departments","KHOA-A"),b=id("departments","KHOA-B");
         var spec=equipment("TRANSFER-"+UUID.randomUUID());spec.put("departmentId",b);
         long eq=key(created("/api/v1/equipments",spec,admin));
-        Map input=Map.of("equipmentId",eq,"equipmentVersion",0,"toDepartmentId",a,"transferDate",java.time.LocalDate.now().toString(),"reason","Điều chuyển thử");
+        String todayInVietnam = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toString();
+        Map input=Map.of("equipmentId",eq,"equipmentVersion",0,"toDepartmentId",a,"transferDate",todayInVietnam,"reason","Điều chuyển thử");
         assertThat(call(HttpMethod.POST,"/api/v1/assets/transfers",input,staff).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         Map transfer=created("/api/v1/assets/transfers",input,admin);
         var approved=call(HttpMethod.POST,"/api/v1/assets/transfers/"+key(transfer)+"/approve",decision(transfer),admin);assertThat(approved.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -389,7 +390,7 @@ class BackendIntegrationTest {
         assertThat(call(HttpMethod.GET,"/api/v1/equipments/"+eq,null,staff).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(call(HttpMethod.POST,"/api/v1/assets/transfers/"+key(transfer)+"/approve",decision(transfer),admin).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         long broken=createEquipment(admin);report(broken,staff);
-        assertThat(call(HttpMethod.POST,"/api/v1/assets/transfers",Map.of("equipmentId",broken,"equipmentVersion",1,"toDepartmentId",b,"transferDate",java.time.LocalDate.now().toString(),"reason","Không hợp lệ"),admin).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.POST,"/api/v1/assets/transfers",Map.of("equipmentId",broken,"equipmentVersion",1,"toDepartmentId",b,"transferDate",todayInVietnam,"reason","Không hợp lệ"),admin).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     }
     @Test void procurementOverviewUsesPendingRequestsAndInventoryOfTheSameTypeAndWard(){
         String admin=token("admin"), manager=token("manager"), staff=token("staff");

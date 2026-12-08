@@ -10,11 +10,20 @@ import vn.edu.qltbyt.identity.*;
 @Service
 public class AssetService {
     private final Db db;private final AccessScope scope;private final DomainSupport domain;
+    private static final ZoneId VIETNAM_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final String RECEIVING_MEMBER="""
         EXISTS (SELECT 1 FROM department_users du WHERE du.department_id=a.to_department_id AND du.user_id=:scopeUser
                 AND du.started_on<=CURRENT_DATE AND (du.ended_on IS NULL OR du.ended_on>=CURRENT_DATE))
         """;
     public AssetService(Db db,AccessScope scope,DomainSupport domain){this.db=db;this.scope=scope;this.domain=domain;}
+
+    static boolean isBeforeTransferDate(Instant storedTransferDate, Instant now) {
+        // The API's date is stored as UTC midnight, including on existing requests.
+        LocalDate transferDate = LocalDate.ofInstant(storedTransferDate, ZoneOffset.UTC);
+        LocalDate todayInVietnam = LocalDate.ofInstant(now, VIETNAM_ZONE);
+        return todayInVietnam.isBefore(transferDate);
+    }
+
     private String table(String kind){return switch(kind){case "transfers"->"equipment_transfers";case "procurements"->"procurement_requests";case "liquidations"->"liquidations";case "inventories"->"inventories";default->throw ApiException.missing();};}
     private String base(CurrentUser u,String kind){
         if(kind.equals("inventories")){u.require("ASSET_MANAGE");return " FROM inventories a WHERE true";}
@@ -118,7 +127,9 @@ public class AssetService {
             long eq=Db.id(equipment,"id");domain.available(eq);
             if(kind.equals("transfers")){
                 if(Db.id(equipment,"departmentId")!=Db.id(row,"fromDepartmentId"))throw ApiException.conflict("Khoa quản lý đã thay đổi. Cần lập phiếu mới.");
-                if(((Instant)row.get("transferDate")).isAfter(Instant.now()))throw ApiException.conflict("Chưa đến ngày điều chuyển.");
+                if (isBeforeTransferDate((Instant) row.get("transferDate"), Instant.now())) {
+                    throw ApiException.conflict("Chưa đến ngày điều chuyển.");
+                }
                 if(db.scalar("SELECT count(*) FROM liquidations WHERE equipment_id=:eq AND status='CHO_DUYET'",Db.params("eq",eq))>0)throw ApiException.conflict("Thiết bị đang chờ thanh lý.");
             }else{
                 if(((LocalDate)row.get("liquidationDate")).isAfter(LocalDate.now()))throw ApiException.conflict("Chưa đến ngày thanh lý.");

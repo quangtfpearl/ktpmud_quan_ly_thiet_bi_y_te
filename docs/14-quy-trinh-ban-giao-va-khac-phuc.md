@@ -30,6 +30,8 @@ Khi nâng cấp, V5 đưa kết quả gần nhất còn không đạt của mỗ
 
 Quản lý duyệt phiếu, hệ thống giữ khoa quản lý và người phụ trách cũ trong thời gian chờ giao nhận. Nhân viên khoa đích xem được phiếu đến và xác nhận nhận máy hoặc từ chối kèm lý do. Khi nhận thành công, máy đổi khoa và phân công cũ kết thúc trong cùng giao dịch. Nếu máy phát sinh yêu cầu sửa chữa trong thời gian chờ, phải hoàn tất sửa chữa trước khi nhận. Vai trò mẫu cấp ASSET_RECEIVE cho nhân viên khoa và quản trị viên, mọi người nhận đều cần thuộc khoa đích. Phiếu DA_DUYET có từ trước khi nâng cấp đã đổi khoa và giữ nguyên theo quy trình cũ.
 
+Ngày điều chuyển có hiệu lực từ 00:00 giờ Việt Nam (`Asia/Ho_Chi_Minh`). Khi duyệt, backend so sánh ngày ghi trên phiếu với ngày hiện tại tại Việt Nam. Dữ liệu hiện có tiếp tục mã hóa ngày của phiếu bằng mốc 00:00 UTC để giữ tương thích với hồ sơ và API.
+
 ## Các phần tiếp theo cần đối chiếu
 
 Nhóm đã chọn quản lý vật tư theo lô. Tại **Kho vật tư**, phiếu nhập nhận số lô và hạn dùng theo nhãn. Vật tư đang có số dư theo cách cũ tiếp tục nhập và cấp như trước. Lô đầu tiên được mở khi số dư cũ bằng 0, hoặc dùng mã vật tư riêng cho hàng theo lô. Mỗi lần nhập tiếp theo của mã đã theo lô cần có đủ hai trường. Hai lần nhập cùng mã vật tư và số lô phải cùng hạn dùng.
