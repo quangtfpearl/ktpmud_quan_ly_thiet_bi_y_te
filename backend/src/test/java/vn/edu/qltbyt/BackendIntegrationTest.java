@@ -198,7 +198,7 @@ class BackendIntegrationTest {
     @Test void failedOneOffMaintenanceRequiresFreshPassingEvidenceAndSurvivesShiftChange() {
         String operator=token("manager2"), tech=token("technician"), staff=token("staff");
         long eq=createEquipment(operator);
-        String date=java.time.LocalDate.now().toString();
+        String date=vn.edu.qltbyt.common.VietnamDate.today().toString();
         long plan=key(created("/api/v1/care/maintenances",Map.of("equipmentId",eq,"title","Kiểm tra nguồn","startDate",date),tech));
         String logs="/api/v1/care/maintenances/"+plan+"/logs";
         created(logs,Map.of("version",0,"performedDate",date,"resultStatus","KHONG_DAT","notes","Nguồn không ổn định"),tech);
@@ -222,12 +222,12 @@ class BackendIntegrationTest {
         call(HttpMethod.POST,base+"/accept",null,tech);
         call(HttpMethod.POST,base+"/complete",Map.of("version",1,"repairCost",1,"repairDetails","Đã sửa","resultStatus","PHUC_HOI"),tech);
         call(HttpMethod.POST,base+"/review",Map.of("version",2,"result","DAT","note","Đã chạy thử"),operator);
-        String date=java.time.LocalDate.now().toString();
+        String date=vn.edu.qltbyt.common.VietnamDate.today().toString();
         var inspection=new HashMap<String,Object>(Map.of("equipmentId",eq,"inspectionDate",date,"nextInspectionDate",date,"inspectionBody","Đơn vị thử","certificateNumber","KD-1","result","KHONG_DAT"));
         created("/api/v1/care/inspections",inspection,tech);
         assertThat(call(HttpMethod.POST,base+"/receive",Map.of("version",3),staff).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         String task="/api/v1/care/corrective-actions/"+jdbc.queryForObject("SELECT id FROM corrective_actions WHERE equipment_id=?",Long.class,eq);
-        call(HttpMethod.POST,task+"/claim",Map.of("version",0,"dueDate",date),tech);
+        assertThat(call(HttpMethod.POST,task+"/claim",Map.of("version",0,"dueDate",date),tech).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         inspection.put("result","DAT"); inspection.put("equipmentId",createEquipment(operator));
         created("/api/v1/care/inspections",inspection,tech);
         var close=Map.of("version",1,"resolutionNote","Kiểm định lại theo chứng nhận");
