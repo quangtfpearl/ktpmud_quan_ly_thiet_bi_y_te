@@ -47,11 +47,9 @@ export function App() {
   };
   return <div className="app-shell">
     <aside className="sidebar"><a className="brand-link" href="#/overview" aria-label="MedEquip — Tổng quan"><Logo/></a><div className="workspace-label">KHÔNG GIAN QUẢN LÝ</div><nav aria-label="Điều hướng chính">{navigation.filter(n=>allowed(n.path)).map(n => <a key={n.path} href={`#/${n.path}`} className={section === n.path ? 'active' : ''} aria-current={section === n.path ? 'page' : undefined}><Icon name={n.icon}/><span>{n.label}</span>{section === n.path && <i/>}</a>)}</nav>
-      <div className="sidebar-bottom"><p className="sidebar-foot">Đồ án Quản lý Thiết bị Y tế</p></div>
     </aside>
     <div className="main-shell"><header className="topbar"><div className="breadcrumb"><Icon name="building" size={17}/><span>Quản lý thiết bị</span><span>/</span><strong>{label}</strong></div><div className="profile"><span className="avatar">{(user.displayName || user.username).slice(0, 1).toUpperCase()}</span><div><strong>{user.displayName || user.username}</strong><small>{user.roles.map(r => roleNames[r] || r).join(', ')}</small></div><button className="icon-button logout-button" title="Đăng xuất" aria-label="Đăng xuất" disabled={logoutBusy} onClick={logout}><Icon name="logout"/></button></div></header>
       <main className="main-content" key={user.id}>{!allowed(section)?<p>Bạn không có quyền mở mục này.</p>:page === 'overview' ? <Overview user={user}/> : page === 'equipments' ? <EquipmentPage user={user} notify={notify}/> : page==='repairs'?<RepairPage user={user} notify={notify}/>:<Workspace key={page} page={section} initialTab={page.split('/')[1]} user={user} notify={notify}/>}</main>
-      <footer className="app-footer"><span>MedEquip · Quản lý Thiết bị Y tế</span><span>Phiên bản đồ án 0.2</span></footer>
     </div>{toast && <div role="status" className="toast"><Icon name="check"/><span>{toast}</span><button className="icon-button" onClick={() => setToast('')} aria-label="Đóng thông báo"><Icon name="close" size={17}/></button></div>}
   </div>;
 }
