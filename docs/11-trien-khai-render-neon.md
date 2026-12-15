@@ -1,5 +1,15 @@
 # Đưa bản demo lên Render và Neon
 
+## Bản năm vai trò
+
+Bản chính truy cập qua [Gateway](https://ktpmud-demo-gateway.onrender.com/). Kho dự án dùng nhánh main cho bản Render. Flyway nâng cấp theo thứ tự V9, V10, V11 trên cơ sở dữ liệu đang có. Quyền quản trị và quyền quyết định mua sắm, thanh lý áp dụng theo [mô hình năm vai trò](15-phan-quyen-va-phe-duyet.md).
+
+Trên dịch vụ backend của nhóm, OnlineHospitalDemo chạy ở profile cloud với hostname đã chỉ định. Biến APP_DEMO_PASSWORD phải có giá trị hợp lệ. Bộ nạp chỉ tạo director và manager2 nếu còn thiếu, không đặt lại mật khẩu tài khoản cũ. Dấu mốc HOSPITAL_SAMPLE_ADDED giữ bộ sáu khoa cũ. Dấu mốc PERFORMANCE_SAMPLE_ADDED ghi nhận lần bổ sung lịch sử mẫu riêng cho các máy BV26 đủ điều kiện.
+
+Chi phí giả lập được tính theo ngày Việt Nam, không tạo phiếu mới hay thay trạng thái máy. Nhật ký sử dụng chỉ bổ sung cho ngày đã qua còn trống. Máy đã chuyển khoa, đang sửa hoặc chờ xử lý có thể làm số liệu khác bản local. Bộ nạp chạy trong giao dịch có khóa và tự bỏ qua khi đã có dấu mốc hoàn tất. Không xóa dữ liệu hay dấu mốc để chạy lại. Kiểm tra ứng dụng qua Gateway và đối chiếu mã bản ghi trước và sau triển khai.
+
+## Hướng dẫn khởi tạo ban đầu
+
 Cập nhật ngày 19/10/2026. GitHub đã có commit đầu `ebd6a86` trên nhánh `main`. Người dùng đã tạo Neon Free tại Singapore, nhánh `production`, DB `neondb` và lưu cấu hình Java. Chưa kết nối ứng dụng với Neon hoặc tạo bản Render chạy thật. Hướng dẫn này là các bước tiếp theo, không phải kết quả triển khai thành công.
 
 ## Bản đóng gói hoạt động thế nào

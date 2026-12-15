@@ -24,3 +24,14 @@
 .eq-breakdown i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
 #eq-ward-detail { scroll-margin-top: 80px; }
 @media (max-width: 800px) { .eq-columns { grid-template-columns: 1fr; } }
+
+.eq-suspended { background: #7956a8; }
+.stat-icon.purple, .status-TAM_NGUNG { background:#f3eefb; color:#654493; }
+.stats-grid.equipment-totals { grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr)); gap:12px; }
+.equipment-totals .stat-card { padding:16px; }
+.equipment-totals .stat-card > div { min-height:36px; gap:6px; }
+.equipment-totals .stat-card small { color:#526971; }
+@media(max-width: 680px) {
+  .stats-grid.equipment-totals { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .equipment-totals .stat-card:first-child { grid-column: 1/-1; }
+}

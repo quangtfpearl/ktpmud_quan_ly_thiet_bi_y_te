@@ -8,13 +8,16 @@ import './procurement.css';
 
 type DepartmentDemand = { id: number; name: string; requests: number; estimatedCost: number | null; missingCost: number };
 type Request = {
-  id: number; version: number; requestedByUserId: number; departmentName: string; title: string;
+  id: number; version: number; appraisedByUserId?:number; appraisalNote?:string; appraiserName?:string; requestedByUserId: number; departmentName: string; title: string;
   requestDate: string; estimatedCost: number | null; deviceName: string | null;
-  requestedQuantity: number | null; working: number | null; unavailable: number | null;
+  requestedQuantity: number | null; working: number | null; unavailable: number | null; suspended: number | null;
 };
 type Summary = { departments: DepartmentDemand[]; tickets: Page<Request> };
 
 export function ProcurementOverview({user, revision}: { user: User; revision: number }) {
+  const director=user.permissions.includes('ASSET_DECIDE');
+  const primary=director?'Duyệt':'Thẩm định và trình';
+  const stage=director?'chờ phê duyệt':'chờ thẩm định';
   const [department, setDepartment] = useState<number>();
   const [page, setPage] = useState(0);
   const [noWorking, setNoWorking] = useState(false);
@@ -47,9 +50,9 @@ export function ProcurementOverview({user, revision}: { user: User; revision: nu
     <div className="panel-heading"><h2>Nhu cầu mua bổ sung</h2><a className="text-button" href="#/assets">Sổ mua sắm</a></div>
     {notice && <p role="status">{notice}</p>}
     {error ? <><ErrorNotice error={error}/><button className="button secondary" onClick={()=>setRefresh(n=>n+1)}>Tải lại</button></>
-      : !data ? <Loading/> : !data.departments.length ? <Empty title="Không có đề xuất chờ duyệt" detail="Các khoa có thể lập đề xuất tại Nghiệp vụ tài sản → Mua sắm."/> : <>
+      : !data ? <Loading/> : !data.departments.length ? <Empty title={`Không có đề xuất ${stage}`} detail={director?"Đề xuất sẽ xuất hiện sau khi quản lý thẩm định.":"Các khoa có thể lập đề xuất tại Nghiệp vụ tài sản → Mua sắm."}/> : <>
         <div className="demand-summary"><table>
-          <caption>Đề xuất chờ duyệt theo khoa</caption>
+          <caption>Đề xuất {stage} theo khoa</caption>
           <thead><tr><th scope="col">Khoa</th><th scope="col">Số phiếu</th><th scope="col">Dự toán</th></tr></thead>
           <tbody>{data.departments.map(d => <tr key={d.id} className={department===d.id?'selected':''}>
             <th scope="row"><button type="button" aria-pressed={department===d.id} onClick={()=>filter(d.id)}>{d.name}</button></th>
@@ -63,28 +66,29 @@ export function ProcurementOverview({user, revision}: { user: User; revision: nu
           Chỉ xem phiếu của khoa chưa có máy cùng loại ở trạng thái đang sử dụng</label>
         {!data.tickets.totalItems && <p>Không có phiếu phù hợp với bộ lọc.</p>}
         <div className="demand-list">{data.tickets.items.map(t => {
-          const mayApprove = t.requestedByUserId !== user.id || user.roles.includes('ADMIN');
+          const mayApprove = t.requestedByUserId !== user.id && t.appraisedByUserId!==user.id && (director||user.roles.includes('EQUIPMENT_MANAGER'));
           return <article key={t.id}>
             <div><small>Phiếu #{t.id} · {t.departmentName} · {t.requestDate?.split('-').reverse().join('/')}</small>
               <h4>{t.title}</h4>
+              {t.appraisalNote&&<p><strong>{t.appraiserName || "Ý kiến thẩm định"}</strong> · {t.appraisalNote}</p>}
               {t.deviceName ? <><p>Đề nghị mua <strong>{t.requestedQuantity} × {t.deviceName}</strong></p>
-                <p>Cùng loại tại khoa: {t.working} đang sử dụng · {t.unavailable} hỏng hoặc bảo trì</p></>
+                <p>Cùng loại tại khoa: {t.working} đang sử dụng · {t.unavailable} hỏng hoặc bảo trì · {t.suspended} tạm ngừng sử dụng</p></>
                 : <p>Phiếu chưa ghi loại thiết bị và số lượng để đối chiếu.</p>}
             </div>
             <div className="demand-actions"><strong>{money(t.estimatedCost)}</strong>
               {mayApprove ? <div><button className="button secondary compact" onClick={()=>setDecision({ticket:t,approve:false})}>Từ chối</button>
-                <button className="button primary compact" onClick={()=>setDecision({ticket:t,approve:true})}>Duyệt</button></div> : <small>Chờ người khác xét duyệt</small>}</div>
+                <button className="button primary compact" onClick={()=>setDecision({ticket:t,approve:true})}>{primary}</button></div> : <small>Chờ người khác xét duyệt</small>}</div>
           </article>;
         })}</div>
         <Pagination page={page} pages={data.tickets.totalPages} total={data.tickets.totalItems} onPage={setPage}/>
       </>}
     {decision && <CommandForm command={{
-      title: `${decision.approve?'Duyệt':'Từ chối'} phiếu #${decision.ticket.id} · ${decision.ticket.departmentName} · ${decision.ticket.title}`,
-      path: `/assets/procurements/${decision.ticket.id}/${decision.approve?'approve':'reject'}`,
+      title: `${decision.approve?primary:'Từ chối'} phiếu #${decision.ticket.id} · ${decision.ticket.departmentName} · ${decision.ticket.title}`,
+      path: `/assets/procurements/${decision.ticket.id}/${director?(decision.approve?'approve':'reject'):(decision.approve?'appraise':'decline')}`,
       initial: {version:decision.ticket.version},
-      fields:[{key:'note',label:decision.approve?'Ghi chú quyết định':'Lý do từ chối',type:'textarea',max:500,required:!decision.approve}]
+      fields:[{key:'note',label:decision.approve?(director?'Ghi chú quyết định':'Ý kiến thẩm định'):'Lý do từ chối',type:'textarea',max:500,required:!director||!decision.approve}]
     }} onClose={()=>{setDecision(undefined);setRefresh(n=>n+1);}} onSaved={()=>{
-      setNotice(`Đã ${decision.approve?'duyệt':'từ chối'} phiếu #${decision.ticket.id}.`);
+      setNotice(`Đã ${decision.approve?(director?'duyệt':'trình Ban giám đốc'):'từ chối'} phiếu #${decision.ticket.id}.`);
       setDecision(undefined);setRefresh(n=>n+1);
     }}/>}
   </section>;

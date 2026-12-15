@@ -1,5 +1,7 @@
 # Chuẩn bị dự án Quản lý Thiết bị Y tế
 
+Quy trình ngày 02/12/2026 bổ sung nghiệm thu, bàn giao sau sửa và theo dõi việc khắc phục sau bảo trì, kiểm định. [Phân quyền, trạng thái và xử lý dữ liệu lịch sử](14-quy-trinh-ban-giao-va-khac-phuc.md)
+
 **Gateway — cập nhật tiếp theo 01/11/2026:** người dùng đã yêu cầu triển khai. Có module Gateway độc lập và routing/mock; xem [thiết kế và truy vết](13-api-gateway.md), [chạy Gateway](../gateway/README.md), [kiểm chứng](testing/gateway.md). Các ghi chú “Gateway hoãn” phía dưới là lịch sử trước quyết định này.
 
 **Hiện trạng 01/11/2026:** đã bổ sung API/UI cho các phân hệ còn thiếu của bản 0.2. Xem [quy tắc và phạm vi triển khai](12-hoan-thien-nghiep-vu.md), [kiểm chứng](testing/nghiep-vu-0.2.md). Bản Render trước đó đã được người dùng xác nhận chạy; bản mã mới đang kiểm tra local, chưa push/deploy. Các cập nhật ngày 12–19/10 bên dưới là lịch sử, không phải trạng thái hiện hành. Quy tắc nghiệp vụ vẫn là dự thảo cần review.
@@ -72,3 +74,7 @@ SRS, RTM, backlog và sơ đồ kiến trúc hiện là bản dự thảo liên 
 5. React đã được chọn ở mức triển khai demo bởi agent theo yêu cầu làm frontend; cách triển khai thật và ràng buộc giảng viên chưa xác nhận. Q-06; xem FE-01.
 
 Các câu hỏi khác, người cần trả lời và ảnh hưởng được ghi trong [sổ thông tin cần xác nhận](06-thong-tin-can-xac-nhan.md).
+
+[Đợt 2 trên bản local](14-quy-trinh-ban-giao-va-khac-phuc.md) gồm nghiệm thu máy mới, phê duyệt độc lập, nhật ký và biểu đồ, thu hồi lô và kết luận kiểm kê. Xem [kết quả kiểm tra](testing/nghiep-vu-0.2.md).
+
+[Năm vai trò và hai bước phê duyệt](15-phan-quyen-va-phe-duyet.md) áp dụng từ V11, thay thế các quyền Admin và quyền quyết định cũ về mua sắm, thanh lý.

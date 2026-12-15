@@ -48,7 +48,7 @@ public class CorrectiveActions {
         var args=Db.params("id",id,"actor",user.id());
         if(action.equals("claim")) {
             LocalDate due=input.date("dueDate",true);
-            if(due.isBefore(LocalDate.now())) throw ApiException.bad("Hạn xử lý phải từ hôm nay.");
+            if(due.isBefore(VietnamDate.today())) throw ApiException.bad("Hạn xử lý phải từ hôm nay.");
             args.put("due",due);
             db.update("UPDATE corrective_actions SET assignee_id=:actor,due_date=:due,version=version+1 WHERE id=:id",args);
             domain.event(user,"corrective_actions",id,"CLAIMED",due.toString());

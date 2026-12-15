@@ -17,7 +17,17 @@ public class CareController {
     public void process(@AuthenticationPrincipal CurrentUser u,@PathVariable long id,@PathVariable String action,@RequestBody Map<String,Object> body){
         corrective.process(u,id,action,body);
     }
-    @GetMapping("/due") public List<Map<String,Object>> due(@AuthenticationPrincipal CurrentUser u){return service.due(u);}
+    // Keep the original array response for clients that do not request pagination.
+    @GetMapping(value="/due", params={"!page","!size","!kind","!period"})
+    public List<Map<String,Object>> due(@AuthenticationPrincipal CurrentUser u){
+        return service.due(u);
+    }
+    @GetMapping("/due")
+    public PageResult<Map<String,Object>> schedule(@AuthenticationPrincipal CurrentUser u,
+            @RequestParam(required=false) String kind, @RequestParam(defaultValue="all") String period,
+            @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size){
+        return service.due(u,kind,period,page,size);
+    }
     @GetMapping("/maintenance-logs") public PageResult<Map<String,Object>> logs(@AuthenticationPrincipal CurrentUser u,@RequestParam(required=false) Long equipmentId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){return service.logs(u,equipmentId,page,size);}
     @GetMapping("/{kind}") public PageResult<Map<String,Object>> list(@AuthenticationPrincipal CurrentUser u,@PathVariable String kind,@RequestParam(required=false) Long equipmentId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){return service.list(u,kind,equipmentId,page,size);}
     @PostMapping("/{kind}") @ResponseStatus(org.springframework.http.HttpStatus.CREATED) public Map<String,Object> create(@AuthenticationPrincipal CurrentUser u,@PathVariable String kind,@RequestBody Map<String,Object> body){return service.save(u,kind,null,body);}

@@ -1,5 +1,7 @@
 # Kế hoạch Sprint và công việc
 
+Đợt 02/12/2026 tập trung vào sửa chữa, khắc phục kết quả không đạt và giao nhận điều chuyển. Công việc tiếp theo về mượn máy và quản lý lô cần xác nhận tại cơ sở. [Luồng nghiệp vụ và câu hỏi khảo sát](14-quy-trinh-ban-giao-va-khac-phuc.md)
+
 **Gateway 01/11/2026:** theo yêu cầu tiếp theo đã triển khai phần khung/routing/mock của T01-10; thêm module vào kiểm thử/đóng gói và CI. Xem [Gateway](13-api-gateway.md). Chưa chạy CI trên GitHub, chưa deploy Gateway; T01-10 không tự đóng phần nghiệm thu các thành phần khác của môn học.
 
 **Cập nhật 01/11/2026:** đã triển khai phần mã nghiệp vụ cho US-13–US-29: quản trị/khoa/danh mục, kỹ thuật, tài sản và kho. T04/T05 có mã và bằng chứng kiểm chứng local; chưa đóng các việc review nghiệp vụ, UML/DFD/ERD/bộ hồ sơ và nghiệm thu. T01-10 đã có cấu hình CI nhưng chưa chạy GitHub; Gateway vẫn hoãn. Đợt tiếp theo ưu tiên nhóm review quy tắc, thử bản 0.2, cập nhật báo cáo và triển khai sau sao lưu. Xem [chi tiết](12-hoan-thien-nghiep-vu.md); lịch tương đối cũ bên dưới không trở thành deadline mới.
@@ -111,3 +113,17 @@ A: chịu trách nhiệm cuối; R: thực hiện; C: tham vấn. Thành viên t
 - Có review chéo và demo; kết quả AI đã được người thật kiểm chứng.
 
 Đối với công việc chỉ viết tài liệu ở lượt này: hoàn thành khi nội dung có nguồn, phân biệt đề xuất, liên kết hợp lệ và tự rà soát. DoD của ứng dụng ở trên chỉ áp dụng khi bắt đầu triển khai.
+
+Đợt 04/12/2026 bổ sung góc nhìn cho người duyệt mua sắm theo US-19. Phạm vi gồm nhập loại máy và số lượng theo khoa, biểu đồ dự toán chờ duyệt, đối chiếu thiết bị và xét từng phiếu.
+
+Ngày 04/12/2026 bổ sung hai biểu đồ hiện trạng thiết bị vào US-07. Bản local dùng để kiểm tra thao tác so sánh các khoa, chọn khoa và đọc tỷ lệ từng trạng thái theo loại thiết bị.
+
+Đợt 1 local theo yêu cầu nhóm gồm tạm ngừng máy kiểm định không đạt, tiếp tục sửa cùng phiếu, phân trang lịch và thống nhất số liệu tổng quan. Kiểm tra trên PostgreSQL tạm và trình duyệt trước khi nhóm thử local. Đợt 2 chưa triển khai.
+
+## Đợt 2 trên bản local
+
+Nâng cấp V10 giữ hồ sơ cũ, bổ sung kiểm soát bàn giao và duyệt phiếu, thống kê giờ máy và chi phí, khóa lô thu hồi, kết luận kiểm kê. Kiểm tra trên PostgreSQL tạm và Edge trước khi mở bản local cho nhóm trải nghiệm. [Kết quả](testing/nghiep-vu-0.2.md). Việc triển khai online chờ quyết định riêng.
+
+## Phân quyền và phê duyệt trên bản local
+
+Chuyển phiếu đang chờ, kiểm tra thẩm quyền ở API, cập nhật giao diện năm vai trò, kiểm thử luồng mua sắm và thanh lý. [Mô hình V11](15-phan-quyen-va-phe-duyet.md).

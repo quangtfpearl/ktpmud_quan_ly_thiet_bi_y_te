@@ -1,36 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
-import type { Equipment, Page, Repair, User } from '../../lib/types';
+import type { Page, Repair, User } from '../../lib/types';
 import { date } from '../../lib/format';
 import { Badge, Empty, ErrorNotice, Icon, Loading } from '../../components/UI';
+import { labels } from '../workspace/schema';
+import { Performance } from './Performance';
 import { ProcurementOverview } from './ProcurementOverview';
 import { EquipmentStatusCharts } from './EquipmentStatusCharts';
-
-const cards = [
-  { label: 'Tổng thiết bị', status: '', icon: 'equipment', color: 'teal' },
-  { label: 'Đang sử dụng', status: 'DANG_SU_DUNG', icon: 'check', color: 'green' },
-  { label: 'Thiết bị báo hỏng', status: 'HONG', icon: 'alert', color: 'red' },
-  { label: 'Bảo trì / sửa chữa', status: 'BAO_TRI', icon: 'wrench', color: 'amber' },
-];
-
-function EquipmentTotals() {
-  const [counts, setCounts] = useState<number[]>();
-  const [error, setError] = useState<unknown>();
-  useEffect(() => {
-    let active = true;
-    Promise.all(cards.map(({status}) => api<Page<Equipment>>('/equipments?size=1' + (status ? '&status='+status : ''))))
-      .then(results => { if (active) setCounts(results.map(result => result.totalItems)); })
-      .catch(e => { if (active) setError(e); });
-    return () => { active = false; };
-  }, []);
-  if (error) return <ErrorNotice error={error}/>;
-  if (!counts) return <Loading/>;
-  return <div className="stats-grid">{cards.map((card,i) =>
-    <article className="stat-card" key={card.label}><div><span>{card.label}</span>
-      <span className={'stat-icon '+card.color}><Icon name={card.icon}/></span></div>
-      <strong>{counts[i].toLocaleString('vi-VN')}</strong></article>
-  )}</div>;
-}
 
 function RepairOverview() {
   const [data, setData] = useState<{requests: Repair[]; waiting: number}>();
@@ -62,24 +38,69 @@ function RepairOverview() {
   </div>;
 }
 
+type SystemSummary = {
+  accounts:number;activeAccounts:number;roles:number;
+  events:{id:number;entityType:string;entityId:number;action:string;username:string;occurredAt:string}[];
+};
+const objects:Record<string,string>={users:'Tài khoản',roles:'Vai trò',procurements:'Mua sắm',liquidations:'Thanh lý',
+  transfers:'Điều chuyển',equipment:'Thiết bị',inventories:'Kiểm kê',stock_lots:'Lô vật tư'};
+const actions:Record<string,string>={CREATED:'Lập phiếu',CLOSED:'Đóng kiểm kê',ITEM_CHECKED:'Ghi kết quả',
+  ROLES_CHANGED:'Gán vai trò',PERMISSIONS_CHANGED:'Cập nhật quyền',PASSWORD_RESET:'Đặt lại mật khẩu',
+  COMMISSION_ACCEPT:'Nghiệm thu',COMMISSION_RECEIVE:'Nhận máy',COMMISSION_RETURN:'Trả hồ sơ'};
+function SystemOverview({revision}:{revision:number}){
+  const [data,setData]=useState<SystemSummary>();
+  const [error,setError]=useState<unknown>();
+  useEffect(()=>{
+    let live=true;
+    setError(undefined);
+    api<SystemSummary>('/administration/overview').then(r=>{if(live)setData(r);}).catch(e=>{if(live)setError(e);});
+    return ()=>{live=false;};
+  },[revision]);
+  if(error)return <ErrorNotice error={error}/>;
+  if(!data)return <Loading/>;
+  return <>
+    <div className="system-links">
+      <a href="#/accounts" className="panel"><strong>Quản lý tài khoản</strong><span>{data.activeAccounts} đang hoạt động · {data.accounts-data.activeAccounts} đã khóa</span></a>
+      <a href="#/roles" className="panel"><strong>Phân quyền hệ thống</strong><span>{data.roles} vai trò</span></a>
+    </div>
+    <section className="panel eq-charts">
+      <h2>Nhật ký hoạt động gần đây</h2>
+      {!data.events.length ? <p>Chưa có hoạt động được ghi nhận.</p> :
+        <div className="table-scroll"><table><thead><tr><th>Thời điểm</th><th>Tài khoản</th><th>Hoạt động</th><th>Đối tượng</th></tr></thead>
+        <tbody>{data.events.map(e=><tr key={e.id}>
+          <td>{date(e.occurredAt)}</td><td>{e.username}</td>
+          <td>{actions[e.action]||labels[e.action]||e.action}</td><td>{objects[e.entityType]||e.entityType} #{e.entityId}</td>
+        </tr>)}</tbody></table></div>}
+    </section>
+  </>;
+}
+
 export function Overview({ user }: { user: User }) {
   const [revision, setRevision] = useState(0);
-  const management = user.roles.includes('ADMIN') || user.roles.includes('EQUIPMENT_MANAGER');
+  const admin=user.roles.includes('ADMIN');
+  const director=user.roles.includes('DIRECTOR') && user.permissions.includes('ASSET_DECIDE');
+  const management = director || user.roles.includes('EQUIPMENT_MANAGER');
   const technician = !management && user.roles.includes('TECHNICIAN');
   const customRole = !management && !technician && !user.roles.includes('DEPARTMENT_STAFF');
   const showEquipment = !technician && user.permissions.includes('EQUIPMENT_READ');
   const showRepairs = (technician || customRole) && user.permissions.includes('REPAIR_READ');
   return <>
     <div className="page-title"><div><h1>Tổng quan vận hành</h1>
-      <p>{management ? 'Theo dõi thiết bị các khoa và đề xuất mua bổ sung.' :
+      <p>{admin?'Quản trị tài khoản, phân quyền và theo dõi hoạt động hệ thống.':
+        director?'Ban giám đốc · Theo dõi toàn viện và quyết định mua sắm, thanh lý sau thẩm định.':
+        management ? 'Quản lý thiết bị các khoa và thẩm định đề xuất mua sắm, thanh lý.' :
         technician ? 'Theo dõi các yêu cầu sửa chữa và số phiếu chờ tiếp nhận.' : 'Theo dõi thiết bị tại khoa bạn đang công tác.'}</p>
     </div><button className="button secondary" onClick={() => setRevision(n => n+1)}><Icon name="refresh" size={17}/>Cập nhật</button></div>
+    {admin && <SystemOverview revision={revision}/>}
+    {director && <div className="director-links"><a className="button secondary" href="#/assets">Sổ mua sắm</a>
+      <a className="button secondary" href="#/assets/liquidations">Phiếu thanh lý</a></div>}
     {showEquipment && <>
-      {management && <EquipmentTotals key={revision}/>}
+      {director && <ProcurementOverview user={user} revision={revision}/>}
       <EquipmentStatusCharts revision={revision} wardView={!management}/>
+      {management && (director||user.permissions.includes('ASSET_MANAGE')) && <Performance revision={revision}/>}
       {(management || customRole) && user.permissions.includes('ASSET_MANAGE') && <ProcurementOverview user={user} revision={revision}/>}
     </>}
     {showRepairs && <RepairOverview key={revision}/>}
-    {!showEquipment && !showRepairs && <p>Chọn một mục trong thanh điều hướng để tiếp tục.</p>}
+    {!admin && !showEquipment && !showRepairs && <p>Chọn một mục trong thanh điều hướng để tiếp tục.</p>}
   </>;
 }

@@ -28,10 +28,13 @@ public class DemoData implements ApplicationRunner {
     @Override @Transactional public void run(ApplicationArguments args) {
         if(!enabled) return;
         if(password.length()<12 || password.getBytes(StandardCharsets.UTF_8).length>72) throw new IllegalStateException("APP_DEMO_PASSWORD must have 12–72 UTF-8 bytes");
-        if(db.scalar("SELECT count(*) FROM users",Map.of())>0) return;
+        if(db.scalar("SELECT count(*) FROM users",Map.of())>0) {
+            if(hospitalDemo && db.scalar("SELECT count(*) FROM users WHERE username IN ('director','manager2')",Map.of())<2) seedReviewers(passwords.encode(password));
+            return;
+        }
         var all=List.of("USER_MANAGE","DEPARTMENT_MANAGE","CATALOG_MANAGE","EQUIPMENT_READ","EQUIPMENT_WRITE","EQUIPMENT_ASSIGN","REPAIR_REQUEST","REPAIR_PROCESS","REPAIR_READ","REPAIR_REVIEW","REPAIR_RECEIVE","ASSET_RECEIVE","CARE_WRITE","ASSET_MANAGE","PROCUREMENT_REQUEST","STOCK_READ","STOCK_MANAGE");
         Map<String,List<String>> grants=Map.of(
-            "ADMIN",all,
+            "ADMIN",List.of("USER_MANAGE"),
             "EQUIPMENT_MANAGER",List.of("DEPARTMENT_MANAGE","CATALOG_MANAGE","EQUIPMENT_READ","EQUIPMENT_WRITE","EQUIPMENT_ASSIGN","REPAIR_REQUEST","REPAIR_READ","REPAIR_REVIEW","CARE_WRITE","ASSET_MANAGE","PROCUREMENT_REQUEST","STOCK_READ","STOCK_MANAGE"),
             "DEPARTMENT_STAFF",List.of("EQUIPMENT_READ","REPAIR_REQUEST","REPAIR_READ","REPAIR_RECEIVE","ASSET_RECEIVE","PROCUREMENT_REQUEST"),
             "TECHNICIAN",List.of("EQUIPMENT_READ","REPAIR_REQUEST","REPAIR_PROCESS","REPAIR_READ","CARE_WRITE","STOCK_READ"));
@@ -45,6 +48,7 @@ public class DemoData implements ApplicationRunner {
             long id=db.insert("INSERT INTO users(username,display_name,email,password,is_active) VALUES(:name,:name,:email,:password,true) RETURNING id",Db.params("name",user.getKey(),"email",user.getKey()+"@example.test","password",encoded));
             db.update("INSERT INTO user_roles(user_id,role_id) SELECT :user,id FROM roles WHERE name=:role",Db.params("user",id,"role",user.getValue()));
         }
+        seedReviewers(encoded);
         long a=db.insert("INSERT INTO departments(code,name) VALUES('KHOA-A','Khoa mẫu A') RETURNING id",Map.of());
         long b=db.insert("INSERT INTO departments(code,name) VALUES('KHOA-B','Khoa mẫu B') RETURNING id",Map.of());
         db.update("INSERT INTO department_users(department_id,user_id,started_on) SELECT :department,id,CURRENT_DATE-1 FROM users WHERE username='staff'",Db.params("department",a));
@@ -58,6 +62,26 @@ public class DemoData implements ApplicationRunner {
             var sample = new ResourceDatabasePopulator(new ClassPathResource("demo/hospital.sql"));
             sample.setSqlScriptEncoding("UTF-8");
             sample.execute(dataSource);
+        }
+    }
+
+    void seedOnlineReviewers() {
+        if(password.length()<12 || password.getBytes(StandardCharsets.UTF_8).length>72)
+            throw new IllegalStateException("Configure the online demo password before adding the two demo accounts");
+        seedReviewers(passwords.encode(password));
+    }
+    private void seedReviewers(String encoded) {
+        for(String name:List.of("manager2","director")){
+            boolean director=name.equals("director");
+            db.update("""
+                WITH added AS (
+                    INSERT INTO users(username,display_name,email,password,is_active)
+                    VALUES(:name,:display,:email,:password,true) ON CONFLICT DO NOTHING RETURNING id
+                )
+                INSERT INTO user_roles(user_id,role_id)
+                SELECT added.id,r.id FROM added CROSS JOIN roles r WHERE r.name=:role
+                """,Db.params("name",name,"display",director?"Ban giám đốc":"Quản lý thiết bị 2",
+                    "email",name+"@example.test","password",encoded,"role",director?"DIRECTOR":"EQUIPMENT_MANAGER"));
         }
     }
 }

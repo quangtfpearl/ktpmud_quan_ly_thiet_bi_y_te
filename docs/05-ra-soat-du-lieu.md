@@ -1,5 +1,9 @@
 # Rà soát thiết kế dữ liệu
 
+V7 bổ sung stock_lots và stock_movement_lots. Số lô duy nhất trong từng mã vật tư. Mỗi dòng phân bổ liên kết một bút toán với một lô và số lượng tương ứng. Migration giữ nguyên các bút toán và số dư trước V7.
+
+V4 bổ sung nghiệm thu và bàn giao trên từng lần sửa, V5 liên kết việc khắc phục với nhật ký hoặc bản kiểm định gốc và bằng chứng kiểm tra lại, V6 bổ sung kết quả giao nhận trên phiếu điều chuyển. [Quy tắc dữ liệu và cách giữ lịch sử](14-quy-trinh-ban-giao-va-khac-phuc.md)
+
 **Cập nhật 01/11/2026:** V3 bổ sung `inventory_items` cho D-09, `stock_movements` cho D-10, `operation_events` và trường duyệt/version cho các luồng còn thiếu. Giữ đủ 30 bảng nguồn, thêm 3 bảng, không đổi V1/V2. Thiết kế đích mới được mô tả tại [bản 0.2](12-hoan-thien-nghiep-vu.md); đây là giải pháp triển khai dự thảo, không tuyên bố đã duyệt 3NF hoặc nghiệm thu dữ liệu. Nâng cấp V2→V3 được kiểm chứng trên PostgreSQL riêng.
 
 Nguồn: toàn bộ 30 bảng trong SRC-02. Đây là sổ rà soát thiết kế; từ đợt backend 18/10 đã có migration V1/V2 chạy thành công trên PostgreSQL 14.22, xem [bằng chứng](testing/backend-dot-1.md) và [thay đổi dữ liệu](09-backend-dot-1.md). ERD/từ điển đích vẫn chưa hoàn chỉnh; việc tạo được bảng chưa đủ để kết luận 3NF nếu chưa kiểm tra khóa ứng viên/phụ thuộc hàm. Bảng vấn đề bên dưới giữ quan sát nguồn, không mặc định tất cả đã được sửa.
@@ -75,3 +79,15 @@ Liệt kê khóa ứng viên và phụ thuộc hàm của từng bảng. Kiểm 
 Ví dụ cần quyết định: `present_value` có phải giá trị nhập thủ công hay được suy ra từ công thức khấu hao? Nguồn chưa có công thức nên chưa kết luận dư thừa hoặc tạo tính năng tự tính.
 
 Sản phẩm tiếp theo: ERD, từ điển trường PostgreSQL đầy đủ với nullability/PK/FK/index/check/ý nghĩa/nguồn, quyết định thay đổi schema và thử migration trên DB sạch. Không ghi "đã đạt 3NF" trước khi có phần đánh giá này.
+
+V8 bổ sung cặp device_id và requested_quantity vào procurement_requests. Cả hai cùng trống với đề xuất tự do hoặc cùng có giá trị với đề xuất theo loại máy. Số lượng là số nguyên dương. Dự toán là tổng tiền của cả phiếu.
+
+V9 tạo view equipment_operations để đọc trạng thái tạm ngừng theo việc kiểm định đang mở. Trạng thái gốc trong equipments được giữ lại. Bảng repairs bổ sung next_step, follow_up_date trên từng lần sửa. Ràng buộc trạng thái repair_requests mở rộng cho ba trạng thái chờ và kết luận không thể sửa. Không ghi đè hồ sơ cũ.
+
+## V10 · Giao nhận và đối chiếu
+
+Bảng equipment_commissioning theo dõi nghiệm thu theo máy, equipment_usage lưu giờ theo máy và ngày. repairs.cost_department_id ghi khoa khi ghi kết quả sửa. stock_lots giữ thông tin khóa lô, stock_recall_responses lưu đối chiếu theo dòng cấp. inventory_resolutions tham chiếu từng dòng kiểm kê. Không tạo nghiệm thu hồi tố, không tự gán khoa cho chi phí cũ và không ghi đè sổ kho.
+
+## V11
+
+Mua sắm và thanh lý lưu riêng appraised_by_user_id, appraised_at và appraisal_note. Phiếu đã xử lý giữ lịch sử. Chỉ mục duy nhất của phiếu thanh lý đang chờ bao gồm cả hai bước. Không tạo thêm bảng.

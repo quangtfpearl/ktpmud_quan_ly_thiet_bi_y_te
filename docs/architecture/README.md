@@ -110,3 +110,13 @@ Tài liệu React khuyến nghị framework cho ứng dụng mới, đồng th�
 Đề xuất tương lai: `backend/`, `frontend/` nếu React, `database/` hoặc migrations trong backend, `docs/api/openapi.yaml`, `docs/architecture/`, `docs/testing/`. Lượt này chỉ tạo `docs/` và `AGENTS.md`.
 
 Cần tiếp tục tạo Use Case Diagram, Activity, DFD 0/1, Class Diagram, ERD và Sequence cho báo sự cố/tiếp nhận–hoàn tất/refresh token nếu dùng. Chọn PlantUML hoặc Draw.io theo cách nộp được giảng viên chấp thuận, lưu cả nguồn lẫn ảnh. Hai sơ đồ Mermaid trên chưa thay thế các sản phẩm đó.
+
+Đợt 1 dùng view PostgreSQL equipment_operations cho các truy vấn trạng thái, biểu đồ, đối chiếu mua sắm và ảnh chụp kiểm kê. Các giao dịch vẫn khóa dòng equipments khi kiểm định, khắc phục hoặc điều chuyển. Thẻ tổng dùng cùng phản hồi với biểu đồ khoa. [Quy trình](../14-quy-trinh-ban-giao-va-khac-phuc.md).
+
+## Đợt 2 · V10
+
+React gọi [API](../api/contracts-0.2.md) qua Gateway hiện tại. EquipmentLifecycle kiểm tra quyền, thành viên khoa, phiên bản máy và điều kiện nhận. Backend tổng hợp dữ liệu giờ máy và tiền sửa riêng trước khi kết hợp theo khoa và máy để tránh nhân đôi. StockService khóa số dư khi thu hồi, AssetService quyết định quyền duyệt và lưu kết luận kiểm kê riêng. [Quy tắc](../14-quy-trinh-ban-giao-va-khac-phuc.md).
+
+## Phân quyền V11
+
+Backend tính quyền hiệu lực từ vai trò, kiểm tra quyền theo từng thao tác và khóa phiếu trước khi kiểm tra phiên bản. Ý kiến thẩm định và quyết định lưu riêng trong cùng bảng nghiệp vụ. Cập nhật trạng thái và ghi sự kiện trong một giao dịch. [Phân quyền](../15-phan-quyen-va-phe-duyet.md).

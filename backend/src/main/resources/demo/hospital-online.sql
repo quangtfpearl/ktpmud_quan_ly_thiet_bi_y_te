@@ -57,7 +57,7 @@ JOIN departments d ON d.id=e.department_id CROSS JOIN users u
 WHERE d.code IN ('BV26-HSTC','BV26-CC','BV26-TM','BV26-CDHA','BV26-GMHS','BV26-XN') AND r.status='DANG_SUA' AND u.username='technician';
 
 INSERT INTO procurement_requests(department_id,requested_by_user_id,title,estimated_cost,request_date,status,device_id,requested_quantity)
-SELECT d.id,u.id,p.title,p.cost,current_date-p.days_ago,'CHO_DUYET',v.id,p.qty
+SELECT d.id,u.id,p.title,p.cost,current_date-p.days_ago,'CHO_THAM_DINH',v.id,p.qty
 FROM (VALUES
   ('HSTC','staff','VENT','Bổ sung máy thở cho khu hồi sức',1,480000000,4),
   ('HSTC','staff','SYR','Bổ sung bơm tiêm điện cho hai buồng điều trị',4,72000000,2),

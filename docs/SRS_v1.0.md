@@ -1,5 +1,9 @@
 # Đặc tả yêu cầu hệ thống Quản lý Thiết bị Y tế
 
+Kho vật tư theo lô ghi số lô và hạn dùng khi nhập, cấp theo hạn gần nhất, chặn lô quá hạn và truy vết số lượng đã cấp theo khoa hoặc thiết bị. [Quy tắc vận hành](14-quy-trinh-ban-giao-va-khac-phuc.md)
+
+**Bổ sung bản triển khai 02/12/2026.** FR-10/11 lưu nghiệm thu độc lập và bàn giao sau sửa. FR-14/15 theo dõi việc khắc phục sau bảo trì hoặc kiểm định không đạt. [Trạng thái, quyền dự thảo và ngoại lệ](14-quy-trinh-ban-giao-va-khac-phuc.md)
+
 **Cập nhật Gateway tiếp theo 01/11/2026:** COURSE-10/T01-10 có module Gateway MVC, routing thật và fixture mock riêng theo [IMPL-23–28](13-api-gateway.md). Hợp đồng nghiệp vụ FR-01–28 giữ nguyên; NFR-01/02/06 được kiểm tra thêm qua Gateway. Quyết định hoãn trước đây được thay thế theo yêu cầu trực tiếp, chưa coi toàn bộ checklist môn học đã nghiệm thu.
 
 **Cập nhật triển khai 01/11/2026:** FR-02–04, FR-07 và FR-12–28 đã có API/giao diện theo [IMPL-13–22](12-hoan-thien-nghiep-vu.md). Phạm vi không đổi; các mặc định duyệt, kiểm kê, kho, lịch kỹ thuật là lựa chọn thực thi cần review, chưa phải yêu cầu được giảng viên/bệnh viện chốt. Bộ quyền là danh mục do server định nghĩa; UI cho gán quyền vào vai trò, không tạo mã quyền tùy ý không có handler. Các trạng thái chưa triển khai/chưa chạy trong baseline cũ bên dưới được đối chiếu với [bằng chứng mới](testing/nghiep-vu-0.2.md), không tự chuyển mọi TC thành đạt. NFR-04 vẫn TBD, Gateway hoãn và bộ tài liệu vẫn là dự thảo.
@@ -87,7 +91,7 @@ Không tự suy ra yêu cầu CRUD/xóa cho mọi bảng. Không áp dụng côn
 | FR-13 | lập kế hoạch và chu kỳ bảo trì; chuẩn bị công việc bảo dưỡng thiết bị | maintenances, equipments, providers | Q-05, Q-10, Q-16 |
 | FR-14 | ghi ngày, người thực hiện và kết quả bảo trì; theo dõi việc đã làm so với kế hoạch | maintenance_logs, maintenances, users | Q-05, Q-10, Q-16 |
 | FR-15 | lưu ngày kiểm định, kỳ tiếp theo và chứng nhận; theo dõi lịch sử an toàn thiết bị | equipment_inspections, equipments | Q-05, Q-10, Q-16 |
-| FR-16 | lập phiếu và xử lý điều chuyển theo quyền; giữ khoa quản lý và lịch sử điều chuyển nhất quán | equipment_transfers, equipments, departments; trường duyệt cần bổ sung | Q-05, Q-10, Q-16 |
+| FR-16 | Lập phiếu và xử lý điều chuyển theo quyền. Chỉ duyệt từ ngày điều chuyển tính theo giờ Việt Nam. Giữ khoa quản lý và lịch sử điều chuyển nhất quán. | equipment_transfers, equipments, departments; trường duyệt cần bổ sung | Q-05, Q-10, Q-16 |
 | FR-17 | quản lý thông tin dự án và gắn thiết bị; truy vết nguồn mua sắm của tài sản | projects, equipments | Q-05, Q-10, Q-16 |
 | FR-18 | lập và theo dõi phiếu mua sắm; ghi nhận nhu cầu trang bị của khoa | procurement_requests, departments, users; thông tin duyệt cần chốt | Q-05, Q-10, Q-16 |
 | FR-19 | ghi kết quả từng thiết bị trong một đợt kiểm kê; đối chiếu thực tế với hồ sơ | inventories, equipments; cần bổ sung chi tiết kiểm kê D-09 | Q-05, Q-10, Q-16 |
@@ -155,7 +159,7 @@ Ba Use Case dưới đây hỗ trợ luồng demo. UC-01–UC-08, UC-10 và UC-1
 
 - Tác nhân: kỹ thuật viên có quyền xử lý theo phân công đã chốt.
 - Tiền điều kiện: yêu cầu đang `DANG_SUA`; phiếu liên kết cùng thiết bị; dữ liệu kết quả đủ theo schema đã duyệt.
-- Luồng chính: nhập nội dung/chi phí/thời gian/kết quả → kiểm tra quyền và trạng thái mới nhất → lưu phiếu → chuyển yêu cầu `DA_XU_LY` → cập nhật thiết bị theo kết quả → commit một giao dịch.
+- Khi kỹ thuật viên ghi kết quả phục hồi, phiếu chuyển sang chờ nghiệm thu. Người có quyền kiểm tra độc lập ghi nhận đạt hoặc trả lại sửa. Nhân viên khoa xác nhận nhận máy sau khi các việc khắc phục mở đã được xử lý. Bước nhận máy hoàn tất phiếu và chuyển thiết bị sang đang sử dụng trong cùng giao dịch.
 - Luồng phụ: sửa chưa phục hồi được thiết bị vẫn có thể kết thúc một lần xử lý theo quy tắc; trạng thái thiết bị không tự chuyển `DANG_SU_DUNG`.
 - Ngoại lệ: tiền âm, ngày kết thúc trước ngày bắt đầu, sai thiết bị, đã đóng/cập nhật bởi người khác hoặc lỗi ghi DB; từ chối/rollback toàn bộ.
 - Hậu điều kiện thành công: dữ liệu phiếu/yêu cầu/thiết bị nhất quán, lịch sử đọc lại đúng.
@@ -166,3 +170,23 @@ Ba Use Case dưới đây hỗ trợ luồng demo. UC-01–UC-08, UC-10 và UC-1
 TC-01–TC-58 và TC-NFR-01–TC-NFR-06 hiện chỉ là ca thử dự kiến. RTM thể hiện liên kết thiết kế dự thảo cho các đợt; chưa có kết quả pass/fail. Các UC-13–UC-29 mới có mã và đích nghiệp vụ, chưa có bảng đặc tả đầy đủ.
 
 Để hoàn thiện cần khảo sát/Charter, chốt các Q trọng yếu, bổ sung mọi đặc tả Use Case, UML/C4/DFD/ERD, schema PostgreSQL/OpenAPI, kiểm tra INVEST/3NF và cập nhật SRS khớp sản phẩm thực tế. Mọi thay đổi phạm vi cập nhật đồng thời SRS, backlog, RTM và kế hoạch.
+
+FR-18 (04/12/2026). Người có quyền đọc thiết bị và quản lý tài sản xem tổng dự toán của các phiếu chờ theo khoa trong phạm vi được giao, đối chiếu số máy cùng loại và duyệt hoặc từ chối theo quy trình hiện tại. Mọi quyết định lưu người thực hiện, thời điểm và phiên bản phiếu.
+
+FR-06 bổ sung ngày 04/12/2026. Trang Tổng quan hiển thị số máy theo khoa và trạng thái trong phạm vi đọc thiết bị của người dùng. Người xem lọc theo loại máy để so sánh các khoa. Khi chọn một khoa, phần chi tiết hiển thị mọi loại máy hiện có của khoa và tỷ lệ từng trạng thái trong mỗi loại. Thiết bị đã thanh lý được loại khỏi cả hai biểu đồ.
+
+Trên Tổng quan, ADMIN và EQUIPMENT_MANAGER so sánh khoa và đối chiếu đề xuất mua sắm, TECHNICIAN theo dõi phiếu sửa chữa, DEPARTMENT_STAFF xem từng loại thiết bị tại khoa có phân công hiện hành. Các dữ liệu vẫn yêu cầu quyền đọc tương ứng tại API.
+
+## Quy tắc bổ sung đợt 1
+
+- FR-06/15/16/18. Khi còn khắc phục do kiểm định không đạt, máy chưa thanh lý hiển thị tạm ngừng và không được tính là đang sử dụng. Lập, duyệt và nhận điều chuyển đều kiểm tra điều kiện này. Tổng quan loại máy đã thanh lý.
+- FR-10/11. Trường hợp chưa phục hồi cho phép hẹn và tiếp tục trên cùng phiếu. Kết luận không thể sửa giữ máy hỏng và không tạo quyết định thanh lý.
+- FR-12–15. Lịch phân trang và lọc theo loại, ngày Việt Nam, không bỏ mốc khi có hơn 100 dòng. [Chi tiết quy trình](14-quy-trinh-ban-giao-va-khac-phuc.md).
+
+## Bổ sung nghiệp vụ đợt 2 trên bản local
+
+FR-05 yêu cầu nghiệm thu độc lập và khoa xác nhận trước khi dùng máy mới. FR-06 và FR-10 bổ sung nhật ký giờ máy và thống kê chi phí theo khoa. FR-16, FR-18 và FR-20 chặn người lập tự duyệt hoặc từ chối phiếu. FR-19 bổ sung kết luận riêng cho chênh lệch sau đóng đợt. FR-22 và FR-23 loại lô thu hồi khỏi tồn khả dụng và đối chiếu theo lần cấp. [Quy tắc chi tiết](14-quy-trinh-ban-giao-va-khac-phuc.md) và [truy vết](RTM.md).
+
+## Phân quyền từ V11
+
+FR-16 giữ phê duyệt điều chuyển độc lập. FR-18 và FR-20 tách người lập, quản lý thẩm định và Ban giám đốc quyết định. FR-26/27 tách quản trị hệ thống khỏi quyết định nghiệp vụ. Xem [ma trận quyền và các ngoại lệ](15-phan-quyen-va-phe-duyet.md).

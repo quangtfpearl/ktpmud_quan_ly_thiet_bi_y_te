@@ -1,5 +1,13 @@
 # Ma trận truy vết yêu cầu dự thảo
 
+Kiểm chứng bổ sung cho kho theo lô gồm `issuesEarliestValidLotsAndTracesToReceivingWard` trên PostgreSQL và kịch bản nhập, cấp, tra cứu lô trong `frontend/tests/e2e/workspace.spec.js`.
+
+| Luồng bổ sung 02/12/2026 | Bằng chứng trong BackendIntegrationTest |
+|---|---|
+| FR-10/11, US-11/12, TC-21/22 · nghiệm thu, trả lại sửa, bàn giao | completesRepairWorkflowWithCorrectActorStateAndHistory, rejectedReviewKeepsTheEvidenceAndReturnsToTheRepairQueue |
+| FR-14/15, US-15/16, TC-29–32 · khắc phục và kiểm tra lại | failedOneOffMaintenanceRequiresFreshPassingEvidenceAndSurvivesShiftChange, failedInspectionPreventsHandoverUntilVerifiedForTheSameDevice |
+| FR-16, US-17, TC-33/34 · điều chuyển chờ giao nhận, từ chối nhận, phạm vi hai khoa và mốc đầu ngày Việt Nam | transfersAtomicallyAndRejectsStaleAndOpenRepairChanges, transferDateBeginsAtMidnightInVietnam |
+
 ## Bổ sung Gateway 01/11/2026
 
 COURSE-10/T01-10 → US-GW-01 → TC-GW-01–04 trong [đặc tả Gateway](13-api-gateway.md) → `gateway/src/main/java/vn/edu/qltbyt/gateway` → `GatewayIntegrationTest` / `MockIntegrationTest`, ca CORS `allowsExplicitLocalGatewayOriginWithoutOpeningCorsToOtherSites` và E2E với E2E_BASE_URL cổng 8081. Xem [kết quả](testing/gateway.md). NFR-01/02/06 giữ đích kiểm chứng, không đổi mã yêu cầu nghiệp vụ. Khung đã có không có nghĩa mọi phần của T01-10 hoặc môn học được nghiệm thu; CI/online có trạng thái riêng.
@@ -105,3 +113,34 @@ Ca thử NFR được mô tả trong [kế hoạch kiểm thử](07-ke-hoach-kie
 5. Độ phủ truy vết thiết kế = số yêu cầu nghiệp vụ đã chọn có đường đến FR/US/UC/schema/test dự kiến ÷ tổng số yêu cầu nghiệp vụ đã chọn. Đây khác độ phủ kiểm thử và coverage mã nguồn.
 
 Không dùng sự hiện diện của một hàng trong RTM để kết luận đáp ứng mục tiêu 100% của môn học. Cần kiểm tra chất lượng/tính đầy đủ của các tài liệu được liên kết và trạng thái thực hiện. Các phân hệ ở đợt sau vẫn thuộc phạm vi đầy đủ, không được cắt khỏi sản phẩm cuối hoặc ghi như đã nghiệm thu. NFR-01/02/03 áp dụng các route/dữ liệu mới tương ứng; NFR-06 áp dụng toàn bộ sản phẩm, không chỉ đợt demo.
+
+FR-18 → US-19 / UC-19 → bảng Nhu cầu mua bổ sung, AssetService.procurementOverview, V8 → procurementOverviewUsesPendingRequestsAndInventoryOfTheSameTypeAndWard. TC-37/38 tiếp tục áp dụng cho quyết định trên từng phiếu.
+
+FR-06 → US-07 / UC-07 → EquipmentService.statusByDepartment, EquipmentStatusCharts → equipmentStatusChartCountsCurrentAssetsAndRespectsDepartmentScope (PostgreSQL) và “manager drills into equipment status by department and device type” (Edge).
+
+US-07, US-19 → Overview, EquipmentStatusCharts và ProcurementOverview → bốn ca Edge “role overview for” kiểm tra phần hiển thị và các API được gọi trên trang Tổng quan.
+
+## Đối chiếu đợt 1
+
+| Yêu cầu | Ca hiện có được mở rộng | Kiểm chứng bổ sung trong BackendIntegrationTest |
+|---|---|---|
+| FR-06/15/16/18 · US-07/16/17/19 | TC-13–14, TC-31–34, TC-37–38 | failedInspectionHoldsEquipmentAcrossChartsDemandAndTransferUntilResolved, equipmentStatusChartCountsCurrentAssetsAndRespectsDepartmentScope |
+| FR-10/11 · US-11/12 | TC-21–24 | repairWaitsForPartsAndResumesWithHistoryOnSameRequest, irreparableIsNotAutomaticLiquidation |
+| FR-12–15 · US-13–16 | TC-25–32 | dueScheduleKeepsNextInspectionBeyondFirstHundredAndFiltersWithinScope |
+
+## Truy vết mở rộng đợt 2
+
+| Yêu cầu, story và nhóm ca gốc | Phạm vi bổ sung | Kiểm thử tích hợp trong BackendIntegrationTest |
+|---|---|---|
+| FR-05 · US-06 · TC-11–12 | Nghiệm thu và bàn giao máy mới | commissioningRequiresIndependentAcceptanceAndReceivingWard |
+| FR-16/18/20 · US-17/19/21 · TC-33–34, 37–38, 41–42 | Tách người lập và người duyệt | transfersAtomicallyAndRejectsStaleAndOpenRepairChanges, procurementUsesPrincipalAndDepartmentAndLiquidationKeepsHistory |
+| FR-06/10 · US-07/11 · TC-13–14, 21–22 | Theo dõi giờ và chi phí theo khoa | usageAndCostsAreSeparateAndScoped |
+| FR-22/23 · US-23/24 · TC-45–48 | Khóa lô, đối chiếu từng lượt cấp | recallBlocksLotAndAccountsForPreviousAllocations |
+| FR-19 · US-20 · TC-39–40 | Kết luận chênh lệch sau khi đóng | inventoryRequiresEveryItemAndBecomesImmutableOnClose |
+
+## V11 · Tách quản trị, thẩm định và quyết định
+
+| Phạm vi | Kiểm chứng bổ sung |
+|---|---|
+| FR-18/20 · US-19/21 · TC-37–38, 41–42 | procurementUsesPrincipalAndDepartmentAndLiquidationKeepsHistory, separateSystemAdministrationAppraisalAndDirectorDecisions, Edge duyệt mua và thanh lý |
+| FR-26/27 · US-27/28 · TC-53–56 | separateSystemAdministrationAppraisalAndDirectorDecisions, passwordResetRequiresAdminAndRejectsInvalidPasswordsWithoutRevokingSessions, Edge kiểm tra 5 vai trò |

@@ -19,7 +19,7 @@ public class DomainSupport {
         return e;
     }
     public void available(long equipment) {
-        if(db.scalar("SELECT count(*) FROM repair_requests WHERE equipment_id=:id AND status<>'DA_XU_LY'",Db.params("id",equipment))>0)throw ApiException.conflict("Cần kết thúc yêu cầu sửa chữa trước khi xử lý tài sản.");
+        if(db.scalar("SELECT count(*) FROM repair_requests WHERE equipment_id=:id AND status NOT IN ('DA_XU_LY','KHONG_THE_SUA')",Db.params("id",equipment))>0)throw ApiException.conflict("Cần kết thúc yêu cầu sửa chữa trước khi xử lý tài sản.");
     }
     public void version(Map<String,Object> row,long version) {if(Db.id(row,"version")!=version)throw ApiException.conflict("Dữ liệu đã thay đổi. Hãy tải lại trước khi lưu.");}
     public void reference(String table,Long id) {

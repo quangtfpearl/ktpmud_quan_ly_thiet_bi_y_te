@@ -31,7 +31,7 @@ Nếu chạy trên máy khác, trước tiên chạy `scripts/setup-tools.ps1` �
 
 ## Tài khoản demo và thông tin bí mật
 
-Lần đầu chạy script, file `.env.local` được tạo với mật khẩu và khóa ký ngẫu nhiên; file này bị Git bỏ qua. Bốn tài khoản demo: `admin`, `manager`, `staff`, `technician`. Mật khẩu demo là giá trị `APP_DEMO_PASSWORD` trong `.env.local`; không đưa file đó vào báo cáo, Git hoặc gửi cho người khác.
+Lần đầu chạy script, file `.env.local` được tạo với mật khẩu và khóa ký ngẫu nhiên; file này bị Git bỏ qua. Sáu tài khoản demo thuộc năm vai trò gồm `admin`, `director`, `manager`, `manager2`, `staff`, `technician`. Mật khẩu demo là giá trị `APP_DEMO_PASSWORD` trong `.env.local`; không đưa file đó vào báo cáo, Git hoặc gửi cho người khác.
 
 Dữ liệu demo chỉ được tạo khi `APP_DEMO_ENABLED=true` và chưa có tài khoản trong DB. Khởi động lại không xóa DB hoặc đặt lại mật khẩu. Nếu đổi `APP_DEMO_PASSWORD` sau lần seed, mật khẩu tài khoản cũ không tự thay đổi.
 
@@ -42,7 +42,7 @@ Dữ liệu demo chỉ được tạo khi `APP_DEMO_ENABLED=true` và chưa có 
 1. Mở `POST /api/v1/auth/login`, nhập username và mật khẩu demo. Các route auth nhận JSON, không dùng cookie xác thực.
 2. Sao chép `accessToken` từ response, bấm **Authorize**, dán token (không cần gõ thêm `Bearer` nếu ô Swagger đã hiển thị kiểu bearer).
 3. Gọi `GET /api/v1/catalogs` và `GET /api/v1/departments` để lấy ID thật. Không giả định ID luôn bằng 1.
-4. Dùng `admin` hoặc `manager` thêm thiết bị bằng `POST /api/v1/equipments`. Lưu ID và `version` của hồ sơ.
+4. Dùng `manager` hoặc `manager2` thêm thiết bị bằng `POST /api/v1/equipments`. Lưu ID và `version` của hồ sơ.
 5. Dùng `staff` báo sự cố thiết bị khoa A bằng `POST /api/v1/repair-requests`; người báo được lấy từ phiên đăng nhập, không nhận từ client.
 6. Dùng `technician` gọi `/repair-requests/{id}/accept`, sau đó `/complete` với `version` mới nhận sau tiếp nhận.
 7. Đọc lại `/equipments/{id}` và `/equipments/{id}/history`, kiểm tra trạng thái/dữ liệu sau khi tải lại.
@@ -109,3 +109,5 @@ Dừng backend bằng Ctrl+C tại cửa sổ đang chạy. Với bản đã ch�
 ## Phần còn lại
 
 Chưa có API hoàn chỉnh cho CRUD danh mục, chỉnh vai trò, quản lý phiên qua giao diện, cơ cấu khoa nhiều tầng, bảo hành/bảo trì/kiểm định, điều chuyển, mua sắm/kiểm kê/thanh lý và kho. Schema 30 bảng là nền tảng; chi tiết kiểm kê/ledger kho cần migration bổ sung khi thực hiện. API Gateway vẫn được hoãn, frontend và báo cáo Word chưa được tạo ở bước backend này.
+
+Từ V11, xem [hướng dẫn năm vai trò và phê duyệt](../docs/15-phan-quyen-va-phe-duyet.md).

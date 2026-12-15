@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../../lib/api';
 import type { Repair, User } from '../../lib/types';
-import { date, priorities } from '../../lib/format';
+import { date, priorities, repairStatuses, vietnamToday } from '../../lib/format';
 import { RepairAttempt } from './RepairAttempt';
 import { Badge, ErrorNotice, Icon, Loading, Modal } from '../../components/UI';
 
@@ -12,9 +12,13 @@ export function RepairDetail({ id, user, onClose, onChanged, notify }: { id: num
     api<Repair>(`/repair-requests/${id}`).then(r => { if (active) setData(r); }).catch(e => { if (active) setError(e); });
     return () => { active = false; };
   }, [id, reload]);
+  const [outcome,setOutcome]=useState('PHUC_HOI');
+  const [nextStep,setNextStep]=useState('CHO_TIEP_TUC');
+  const terminal=outcome==='CHUA_PHUC_HOI' && nextStep==='KHONG_THE_SUA';
+  const waiting=data && ['CHO_TIEP_TUC','CHO_LINH_KIEN','CHO_DON_VI_NGOAI'].includes(data.status);
   const process = user.permissions.includes('REPAIR_PROCESS');
   const attempt = data?.repairs?.at(-1);
-  const assigned = attempt?.performedByUserId === user.id || user.roles.includes('ADMIN');
+  const assigned = attempt?.performedByUserId === user.id;
   const canReview = user.permissions.includes('REPAIR_REVIEW') && attempt?.performedByUserId !== user.id && attempt?.completedByUserId !== user.id;
   async function decide(action: 'review'|'receive', body: Record<string, unknown>) {
     if (!data) return;
@@ -26,7 +30,7 @@ export function RepairDetail({ id, user, onClose, onChanged, notify }: { id: num
   }
   async function accept() {
     setBusy(true); setError(undefined);
-    try { const updated = await api<Repair>(`/repair-requests/${id}/accept`, { method: 'POST' }); setData(updated); onChanged(); notify('Đã tiếp nhận yêu cầu. Thiết bị chuyển sang đang sửa chữa.'); }
+    try { const updated = await api<Repair>(`/repair-requests/${id}/accept`, { method: 'POST' }); setOutcome('PHUC_HOI'); setNextStep('CHO_TIEP_TUC'); setData(updated); onChanged(); notify('Đã tiếp nhận yêu cầu. Thiết bị chuyển sang đang sửa chữa.'); }
     catch (e) { setError(e); }
     finally { setBusy(false); }
   }
@@ -35,6 +39,7 @@ export function RepairDetail({ id, user, onClose, onChanged, notify }: { id: num
     try {
       const updated = await api<Repair>(`/repair-requests/${id}/complete`, { method: 'POST', body: {
         version: data.version, repairCost: Number(form.get('repairCost')), repairDetails: form.get('repairDetails'), resultStatus: form.get('resultStatus'),
+        nextStep: form.get('nextStep'), followUpDate: form.get('followUpDate'),
       } });
       setData(updated); onChanged(); notify(updated.status === 'CHO_NGHIEM_THU' ? 'Đã chuyển phiếu sang chờ nghiệm thu.' : 'Đã lưu kết quả chưa phục hồi.');
     } catch (e) { setError(e); }
@@ -47,8 +52,37 @@ export function RepairDetail({ id, user, onClose, onChanged, notify }: { id: num
         <dl className="detail-grid"><div><dt>Thời gian báo</dt><dd>{date(data.requestDate)}</dd></div><div><dt>Người báo</dt><dd>Tài khoản #{data.requestedByUserId}</dd></div></dl>
         <div className="issue-box"><h3>Mô tả sự cố</h3><p>{data.issueDescription}</p></div>
         {data.status === 'CHO_XU_LY' && (process ? <div className="action-box"><div><h3>Tiếp nhận xử lý</h3><p>Bạn sẽ là kỹ thuật viên phụ trách yêu cầu này.</p></div><button className="button primary" disabled={busy} onClick={accept}>{busy ? 'Đang xử lý…' : 'Tiếp nhận sửa chữa'}</button></div> : <div className="notice info">Yêu cầu đang chờ kỹ thuật viên tiếp nhận.</div>)}
-        {data.status === 'DANG_SUA' && process && assigned && <form onSubmit={complete} className="completion-form"><h3>Ghi nhận kết quả sửa chữa</h3><div className="form-grid"><label>Kết quả *<select name="resultStatus" defaultValue="PHUC_HOI"><option value="PHUC_HOI">Đã phục hồi, chuyển nghiệm thu</option><option value="CHUA_PHUC_HOI">Chưa phục hồi — vẫn hỏng</option></select></label><label>Chi phí sửa chữa (VNĐ) *<input type="number" name="repairCost" min="0" max="9999999999999.99" step="0.01" required defaultValue="0"/></label></div><label>Nội dung thực hiện *<textarea name="repairDetails" required maxLength={500} rows={3} placeholder="Ghi rõ hạng mục kiểm tra, sửa chữa và kết quả…"/></label><p className="form-hint">Thiết bị phục hồi cần nghiệm thu và bàn giao cho khoa trước khi sử dụng lại.</p><button className="button primary" disabled={busy}><Icon name="check" size={18}/>{busy ? 'Đang lưu…' : 'Hoàn tất sửa chữa'}</button></form>}
-        {data.status === 'DANG_SUA' && (!process || !assigned) && <div className="notice info">Kỹ thuật viên đã tiếp nhận đang xử lý yêu cầu. Chỉ người phụ trách hoặc quản trị viên được ghi kết quả.</div>}
+        {waiting && <div className="action-box">
+          <div><h3>{repairStatuses[data.status]}</h3>
+            <p>{data.responsibleName || 'Kỹ thuật viên phụ trách'} · {data.followUpDate ? 'Hẹn xử lý '+date(data.followUpDate) : 'Chưa có ngày hẹn'}</p>
+          </div>
+          {process && <button className="button primary" disabled={busy} onClick={accept}>Tiếp tục sửa chữa</button>}
+        </div>}
+        {data.status==='KHONG_THE_SUA' && <p className="notice info">Đã kết thúc xử lý kỹ thuật. Máy vẫn hỏng. Nếu cần thanh lý, quản lý lập phiếu riêng.</p>}
+        {data.status === 'DANG_SUA' && process && assigned && <form onSubmit={complete} className="completion-form">
+          <h3>Ghi nhận kết quả sửa chữa</h3>
+          <div className="form-grid">
+            <label>Kết quả *<select name="resultStatus" value={outcome} onChange={e=>setOutcome(e.target.value)}>
+              <option value="PHUC_HOI">Đã phục hồi, chuyển nghiệm thu</option>
+              <option value="CHUA_PHUC_HOI">Chưa phục hồi</option>
+            </select></label>
+            <label>Chi phí sửa chữa (VNĐ) *<input type="number" name="repairCost" min="0" max="9999999999999.99" step="0.01" required defaultValue="0"/></label>
+            {outcome==='CHUA_PHUC_HOI' && <>
+              <label>Hướng xử lý *<select name="nextStep" value={nextStep} onChange={e=>setNextStep(e.target.value)}>
+                <option value="CHO_TIEP_TUC">Chờ xử lý tiếp</option>
+                <option value="CHO_LINH_KIEN">Chờ linh kiện</option>
+                <option value="CHO_DON_VI_NGOAI">Chờ đơn vị bên ngoài</option>
+                <option value="KHONG_THE_SUA">Không thể sửa, đề nghị thanh lý</option>
+              </select></label>
+              {!terminal && <label>Ngày hẹn xử lý *<input type="date" name="followUpDate" required min={vietnamToday()}/></label>}
+            </>}
+          </div>
+          <label>{terminal ? 'Lý do không thể sửa' : 'Nội dung thực hiện'} *<textarea name="repairDetails" required maxLength={500} rows={3} placeholder="Ghi rõ hạng mục kiểm tra, sửa chữa và kết quả…"/></label>
+          <p className="form-hint">{outcome==='PHUC_HOI' ? 'Thiết bị phục hồi cần nghiệm thu và bàn giao cho khoa trước khi sử dụng lại.' :
+            terminal ? 'Phiếu sẽ kết thúc. Máy vẫn hỏng và chưa được thanh lý.' : 'Phiếu vẫn mở. Kỹ thuật viên có thể tiếp tục trên cùng phiếu khi đến hẹn.'}</p>
+          <button className="button primary" disabled={busy}>{busy ? 'Đang lưu…' : outcome==='PHUC_HOI' ? 'Hoàn tất sửa chữa' : terminal ? 'Kết thúc phiếu' : 'Lưu lịch hẹn'}</button>
+        </form>}
+        {data.status === 'DANG_SUA' && (!process || !assigned) && <div className="notice info">Kỹ thuật viên đã tiếp nhận đang xử lý yêu cầu. Chỉ kỹ thuật viên đã tiếp nhận được ghi kết quả.</div>}
         {data.status === 'CHO_NGHIEM_THU' && (canReview ? <form className="completion-form" onSubmit={event => {
           event.preventDefault(); const fields = new FormData(event.currentTarget);
           void decide('review', { result: fields.get('result'), note: fields.get('note') });

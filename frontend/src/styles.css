@@ -16,3 +16,32 @@ label{display:block;font-size:12px;color:#4c676f;font-weight:500;line-height:1.5
 @media(max-width:950px){.sidebar{width:185px;padding-inline:10px}.main-shell{margin-left:185px}.sidebar .brand{font-size:21px;gap:7px}.brand-link{padding-inline:5px}.brand small{font-size:6px}.brand-mark{width:30px;height:33px;font-size:24px}.sidebar nav a{padding:12px 10px;font-size:11px;gap:9px}.workspace-label{padding-inline:10px;font-size:8px}.main-content{padding:25px 20px}.topbar{padding:0 20px}.breadcrumb>span:first-of-type{display:none}.overview-grid{grid-template-columns:1fr}.overview-aside{grid-template-columns:1fr 1fr;align-items:center}.attention-card{padding:20px}.attention-icon{margin-bottom:12px}.attention-card>strong{font-size:35px}.stats-grid{grid-template-columns:repeat(2,1fr)}.page-title h1{font-size:26px}.page-title .button{font-size:11px;padding-inline:12px}.page-title{align-items:flex-start}.login-story h1{font-size:38px}.login-story-body>p{font-size:12px}.login-page{grid-template-columns:44% 56%}.login-story{padding:35px 27px}.login-story-foot{font-size:8px}.login-story .eyebrow{font-size:7px;line-height:1.7}.login-form-wrap>h2{font-size:25px}}
 @media(max-width:680px){.app-shell{display:block}.sidebar{position:relative;width:100%;padding:17px 18px 0}.brand-link{padding:0 0 17px}.sidebar .brand{font-size:22px}.sidebar nav{display:flex;gap:3px}.sidebar nav a{flex:1;justify-content:center;gap:7px;font-size:11px;min-height:45px;padding:10px 7px;border-radius:7px 7px 0 0}.sidebar nav a svg{width:16px}.sidebar nav a i{display:none}.workspace-label,.sidebar-bottom{display:none}.main-shell{margin:0}.topbar{height:65px;padding:0 18px}.breadcrumb{font-size:10px;gap:9px}.profile>div{display:none}.avatar{width:29px;height:29px;font-size:11px}.profile{gap:3px}.logout-button{margin-left:4px;padding-left:7px;width:30px}.main-content{padding:23px 16px}.page-title{flex-wrap:wrap;gap:15px;margin-bottom:21px}.page-title h1{font-size:25px}.page-title p{font-size:11px;max-width:350px}.page-title .eyebrow{font-size:8px}.stats-grid{gap:10px;margin-bottom:18px}.stat-card{padding:15px}.stat-card>strong{font-size:29px}.stat-card>small{font-size:9px}.stat-icon{width:29px;height:29px}.stat-icon svg{width:17px}.overview-grid{gap:17px}.overview-aside{grid-template-columns:1fr}.scope-note{padding:7px}.attention-card{padding:21px}.attention-card .button{width:auto;gap:20px}.attention-icon{display:none}.attention-card>strong{font-size:34px}.attention-card p{margin-bottom:15px;max-width:260px}.recent-list{padding-inline:16px}.recent-item{gap:9px}.recent-item .badge{font-size:8px;gap:4px;padding:4px 5px}.recent-symbol{width:31px;height:34px}.recent-item strong{font-size:11px}.recent-item p{max-width:180px;font-size:10px}.panel-heading{padding:17px 16px;min-height:60px}.panel-heading h2{font-size:13px}.panel-heading .text-button{font-size:10px}.filters{padding:0 16px 17px;gap:9px}.filters>select{font-size:10px;padding:10px 7px}.tabs{gap:20px;padding-inline:16px}.tabs button{font-size:11px}.app-footer{padding:16px;font-size:8px}.page-footnote{font-size:9px;line-height:1.6;align-items:flex-start}.page-footnote svg{flex-shrink:0}.pagination{padding-inline:16px;gap:12px}.modal{max-width:calc(100vw - 20px);max-height:calc(100dvh - 25px)}.modal-head{padding:19px 18px}.modal-head h2{font-size:17px}.modal-body{padding:21px 18px}.modal-actions{padding:14px 18px}.form-grid{grid-template-columns:1fr;gap:16px}.detail-grid{gap:17px}.detail-grid dd{font-size:11px}.action-box{flex-wrap:wrap;padding:17px}.toast{left:50%;bottom:15px;font-size:11px}.login-page{display:block}.login-story{padding:23px 25px}.login-story .brand{font-size:24px}.login-story-body{padding:25px 0 0}.login-story .eyebrow{margin-bottom:12px}.login-story h1{font-size:30px;line-height:1.25;letter-spacing:-.8px}.login-story h1 br{display:none}.login-story h1 br:after{content:' '}.login-story-body>p,.device-illustration,.login-story-foot{display:none}.login-form-side{padding:28px 25px 20px;min-height:calc(100dvh - 175px)}.login-form-wrap{max-width:410px}.pill{margin-bottom:17px}.login-form-wrap>h2{font-size:25px}.login-form-wrap>.muted{margin-bottom:23px}.demo-note{margin-top:23px}.login-form-side footer{padding-top:25px}.issue-truncate{max-width:190px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition:none!important;scroll-behavior:auto!important}}
+
+.notice.inspection-hold,.status-QUA_HAN,.status-KHONG_THE_SUA {background:#fff0ed;color:#963b2f}
+.status-CHO_LINH_KIEN,.status-CHO_DON_VI_NGOAI,.status-CHO_TIEP_TUC,.status-HOM_NAY {background:#fff4da;color:#845b14}
+.status-SAP_DEN {background:#eaf6f4;color:#186459}
+.filters.schedule-filters {flex-wrap:wrap;gap:16px}
+.filters.schedule-filters label {min-width:min(100%,190px)}
+
+.life-box {margin:16px 0; padding:16px; border:1px solid #dbe8e6; border-radius:10px; background:#f8fbfb; line-height:1.55; overflow-wrap:anywhere}
+.life-box summary {cursor:pointer; font-weight:600; color:#17635c}
+.life-box h3 {margin:0 0 8px; font-size:16px}
+.life-box p {font-size:13px; color:#415e64; margin:8px 0}
+.life-box form {display:grid;gap:15px;margin-top:15px}
+.life-box .form-grid {margin:0}
+.life-box .check-line {display:flex; flex-direction:row; align-items:center; gap:9px}
+.life-box .check-line input {width:16px; height:16px; accent-color:#207b71}
+.life-box form button {justify-self:start}
+.metrics-controls {display:flex; gap:8px 24px; flex-wrap:wrap}
+.metrics-bars small {font-size:13px; color:#506a70;line-height:1.55}
+.metrics-bars {display:grid; gap:16px; grid-template-columns:minmax(0,1fr); padding:8px 0 4px}
+.metrics-bars .eq-track {margin-top:7px}
+.metrics-bars .eq-row-title {flex-wrap:wrap; row-gap:4px}
+.metrics-empty {padding:16px; background:#f2f8f7; border-radius:8px; display:grid; gap:6px;line-height:1.55;color:#45666b;font-size:13px}
+.metrics-empty strong {color:#274f53}
+.system-links {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}
+.system-links a {padding:22px;color:#12373d;text-decoration:none;display:grid;gap:8px}
+.system-links a:hover {border-color:#207b71}
+.system-links span {color:#526d71;font-size:14px}
+.director-links {display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.director-links a {text-decoration:none}

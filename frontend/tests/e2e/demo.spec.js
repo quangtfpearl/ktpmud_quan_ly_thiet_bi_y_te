@@ -33,7 +33,7 @@ test('real API: create/edit equipment, staff report, technician accept/complete,
   const code = `UI-E2E-${Date.now()}`;
   const title = `Thiết bị kiểm thử giao diện ${code}`;
 
-  await login(page, 'admin');
+  await login(page, 'manager2');
   await page.getByRole('link', { name: 'Thiết bị y tế', exact: true }).click();
   await page.getByRole('button', { name: 'Thêm thiết bị', exact: true }).click();
   const dialog = page.getByRole('dialog');
@@ -53,6 +53,20 @@ test('real API: create/edit equipment, staff report, technician accept/complete,
   await dialog.getByRole('button', { name: 'Lưu hồ sơ' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(row).toContainText('UI-DEMO-UPDATED');
+  await expect(row).toContainText('Chờ nghiệm thu');
+  await logout(page);
+  await login(page,'manager');
+  await page.getByRole('link',{name:'Thiết bị y tế',exact:true}).click();
+  await page.getByRole('textbox',{name:'Tìm thiết bị'}).fill(code);
+  await page.getByRole('button',{name:'Tìm',exact:true}).click();
+  await row.getByRole('button',{name:'Chi tiết',exact:true}).click();
+  await dialog.getByLabel('Số biên bản').fill('NT-01');
+  await dialog.getByLabel('Yêu cầu kiểm định').selectOption('no');
+  await dialog.getByLabel('Đã kiểm tra hồ sơ').check();
+  await dialog.getByLabel('Đã lắp đặt').check();
+  await dialog.getByLabel('Nhận xét nghiệm thu').fill('Đủ hồ sơ');
+  await dialog.getByRole('button',{name:'Lưu nghiệm thu'}).click();
+  await expect(row).toContainText('Chờ khoa nhận máy');
   await logout(page);
 
   await login(page, 'staff');
@@ -61,6 +75,16 @@ test('real API: create/edit equipment, staff report, technician accept/complete,
   await page.getByRole('textbox', { name: 'Tìm thiết bị' }).fill(code);
   await page.getByRole('button', { name: 'Tìm', exact: true }).click();
   row = page.getByRole('row').filter({ hasText: code });
+  await row.getByRole('button',{name:'Chi tiết',exact:true}).click();
+  await dialog.getByLabel('Ghi nhận bàn giao').fill('Đã nhận và hướng dẫn');
+  await dialog.getByRole('button',{name:'Xác nhận nhận máy'}).click();
+  await expect(row).toContainText('Đang sử dụng');
+  await row.getByRole('button',{name:'Chi tiết',exact:true}).click();
+  await dialog.getByText('Nhật ký sử dụng',{exact:true}).click();
+  await dialog.getByLabel('Giờ dự kiến').fill('8');
+  await dialog.getByLabel('Giờ thực tế').fill('6');
+  await dialog.getByRole('button',{name:'Ghi nhật ký'}).click();
+  await expect(dialog).toHaveCount(0);
   await row.getByRole('button', { name: 'Báo hỏng', exact: true }).click();
   await dialog.getByLabel('Mô tả sự cố').fill('Kiểm thử giao diện: thiết bị không lên nguồn.');
   await dialog.getByLabel('Mức độ ưu tiên').selectOption('CAO');
@@ -83,6 +107,19 @@ test('real API: create/edit equipment, staff report, technician accept/complete,
   await page.getByRole('row').filter({ hasText: code }).getByRole('button', { name: 'Xem & xử lý' }).click();
   await dialog.getByRole('button', { name: 'Tiếp nhận sửa chữa' }).click();
   await expect(dialog.getByText('Đang sửa chữa', { exact: true })).toBeVisible();
+  await dialog.getByLabel('Kết quả').selectOption('CHUA_PHUC_HOI');
+  await dialog.getByLabel('Hướng xử lý').selectOption('CHO_LINH_KIEN');
+  await dialog.getByLabel('Ngày hẹn xử lý').fill(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(Date.now()+86400000)));
+  await dialog.getByLabel('Nội dung thực hiện').fill('Chờ linh kiện thay thế');
+  await dialog.getByRole('button',{name:'Lưu lịch hẹn'}).click();
+  await expect(dialog.getByRole('button',{name:'Tiếp tục sửa chữa'})).toBeVisible();
+  await dialog.getByRole('button',{name:'Đóng',exact:true}).click();
+  await page.getByLabel('Trạng thái phiếu').selectOption('CHO_LINH_KIEN');
+  const pending = page.getByRole('row').filter({hasText:code});
+  await expect(pending).toContainText('Hẹn');
+  await pending.getByRole('button',{name:'Xem & xử lý'}).click();
+  await dialog.getByRole('button',{name:'Tiếp tục sửa chữa'}).click();
+  await expect(dialog.getByText('Chờ linh kiện thay thế',{exact:true})).toBeVisible();
   await dialog.getByLabel('Chi phí sửa chữa').fill('150000');
   await dialog.getByLabel('Nội dung thực hiện').fill('Kiểm thử giao diện: thay dây nguồn, hoạt động trở lại.');
   await dialog.getByRole('button', { name: 'Hoàn tất sửa chữa' }).click();
@@ -90,6 +127,9 @@ test('real API: create/edit equipment, staff report, technician accept/complete,
   await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
   await logout(page);
   await login(page, 'manager');
+  const costs=page.getByRole('region',{name:'Chi phí sửa chữa'});
+  await expect(costs).toContainText('150.000');
+  await expect(page.getByText('Mức sử dụng so với kế hoạch')).toHaveCount(0);
   await page.getByRole('link', { name: 'Yêu cầu sửa chữa', exact: true }).click();
   await page.getByRole('row').filter({ hasText: code }).getByRole('button').first().click();
   await dialog.getByLabel('Kết quả nghiệm thu').selectOption('DAT');

@@ -1,6 +1,6 @@
 # Giao diện demo Quản lý Thiết bị Y tế
 
-Trang Tổng quan dùng vai trò và quyền trả về từ phiên đăng nhập. Quản trị và quản lý thiết bị xem số liệu thiết bị, biểu đồ các khoa và nhu cầu mua bổ sung khi có quyền. Kỹ thuật viên xem các phiếu sửa chữa gần đây và số phiếu chờ tiếp nhận. Nhân viên xem thiết bị theo khoa có phân công còn hiệu lực. Nếu có nhiều khoa, nhân viên chọn một trong các khoa được máy chủ trả về. Tài khoản kiêm nhiệm ưu tiên giao diện quản lý, sau đó đến kỹ thuật. Các sổ nghiệp vụ trong menu vẫn dùng quyền riêng.
+Trang Tổng quan dùng vai trò và quyền trả về từ phiên đăng nhập. Quản trị xem tài khoản, quyền và nhật ký. Quản lý xem phiếu chờ thẩm định, Ban giám đốc xem phiếu chờ quyết định. Cả hai xem được biểu đồ theo khoa. Kỹ thuật viên xem các phiếu sửa chữa gần đây và số phiếu chờ tiếp nhận. Nhân viên xem thiết bị theo khoa có phân công còn hiệu lực. Nếu có nhiều khoa, nhân viên chọn một trong các khoa được máy chủ trả về. Tài khoản kiêm nhiệm ưu tiên giao diện quản lý, sau đó đến kỹ thuật. Các sổ nghiệp vụ trong menu vẫn dùng quyền riêng.
 
 **Gateway:** frontend phát triển tại 5173 hiện proxy `/api` tới Gateway 8081, backend ở 8080. Mở thêm PowerShell và chạy `scripts/start-gateway.ps1` trước khi dùng Vite. Hoặc build bundle rồi mở http://127.0.0.1:8081/ để dùng UI/API chung qua Gateway. [Hướng dẫn](../gateway/README.md). Override `VITE_API_TARGET=http://127.0.0.1:8080` nếu chủ đích debug trực tiếp backend. Các ghi chú proxy 5173→8080 bên dưới là lịch sử.
 
@@ -14,7 +14,7 @@ React 19.3.1 + TypeScript 7.0.2 + Vite 8.3.4. Phiên bản trực tiếp đượ
 
 Truy cập [giao diện](http://127.0.0.1:5173). Nếu Codex đã bật nền thì không chạy thêm một bản trên cùng cổng.
 
-Đăng nhập bằng `admin`, `manager`, `staff` hoặc `technician`. Mật khẩu là giá trị `APP_DEMO_PASSWORD` trong file `.env.local` tại gốc dự án, giống Swagger. Không gửi file môi trường/token cho người khác hoặc đưa vào báo cáo.
+Đăng nhập bằng `admin`, `director`, `manager`, `manager2`, `staff` hoặc `technician`. Mật khẩu là giá trị `APP_DEMO_PASSWORD` trong file `.env.local` tại gốc dự án, giống Swagger. Không gửi file môi trường/token cho người khác hoặc đưa vào báo cáo.
 
 ## Khởi động lại sau khi tắt máy
 
@@ -52,10 +52,10 @@ Lần đầu cần Internet. Script dùng Node.js sẵn trong bộ runtime Codex
 
 ## Kịch bản demo
 
-1. `admin` hoặc `manager`: vào **Thiết bị y tế**, tìm/lọc, xem chi tiết; có thể thêm/sửa hồ sơ. Danh mục/khoa chọn từ dữ liệu thật, không phải nhập ID.
+1. `manager` hoặc `manager2`: vào **Thiết bị y tế**, tìm/lọc, xem chi tiết; có thể thêm/sửa hồ sơ. Danh mục/khoa chọn từ dữ liệu thật, không phải nhập ID.
 2. Đăng xuất qua nút góc trên phải. Đăng nhập `staff`: chỉ thấy thiết bị khoa được phân công. Chọn **Báo hỏng**, mô tả sự cố và gửi.
 3. Đăng xuất, đăng nhập `technician`: vào **Yêu cầu sửa chữa**, mở phiếu vừa tạo, chọn **Tiếp nhận sửa chữa**.
-4. Nhập chi phí, nội dung thực hiện và kết quả, bấm **Hoàn tất sửa chữa**. Phục hồi đưa thiết bị về đang sử dụng; chưa phục hồi thì thiết bị vẫn hỏng.
+4. Nhập chi phí, nội dung thực hiện và kết quả, bấm **Hoàn tất sửa chữa**. Phục hồi chuyển qua nghiệm thu độc lập rồi chờ khoa nhận. Chưa phục hồi cho phép ghi ngày hẹn và tiếp tục trên cùng phiếu hoặc kết luận không thể sửa.
 5. Vào thiết bị → **Chi tiết** để xem lịch sử đã lưu. **Tổng quan** tính số liệu theo phạm vi tài khoản qua API.
 
 Token tự được đính kèm; không cần sao chép như Swagger. Access token hết hạn sẽ được làm mới một lần qua refresh rotation. Token chỉ nằm trong bộ nhớ, không lưu localStorage/sessionStorage; F5 hoặc đóng trang cần đăng nhập lại. Tải lại trang không tự thu hồi phiên trên server; muốn kết thúc phiên thì dùng **Đăng xuất**.
@@ -102,3 +102,9 @@ Invoke-FrontendTask 'test:e2e'
 E2E tạo thiết bị `UI-E2E-<thời gian>` và lịch sử sửa chữa trong DB demo local, giữ lại làm bằng chứng; không xóa tài sản/lịch sử. Chỉ chạy trên DB demo, không dùng dữ liệu thật. Trên máy này đã kiểm thử với Edge, chưa kiểm thử trên Firefox/Safari hoặc thiết bị di động thật.
 
 Proxy `/api` trong Vite chỉ phục vụ phát triển/preview local; không thay API Gateway yêu cầu môn học. Khi triển khai thật cần máy chủ phục vụ `dist`, định tuyến `/api`, HTTPS và cấu hình phù hợp; chưa có bản deploy trong đợt này.
+
+## Thử đợt 2 trên local
+
+Tại **Thiết bị y tế → Chi tiết**, dùng tài khoản quản lý khác người tạo để nghiệm thu máy mới, sau đó dùng nhân viên đúng khoa để nhận. Với máy đang sử dụng, mở **Nhật ký sử dụng**. Xem giờ đã ghi ngay tại đó. Tại **Tổng quan → Chi phí sửa chữa**, quản lý chọn kỳ báo cáo và khoa để xem chi phí từng máy. [Quy trình kho và kiểm kê](../docs/14-quy-trinh-ban-giao-va-khac-phuc.md).
+
+Từ V11, xem [hướng dẫn năm vai trò và phê duyệt](../docs/15-phan-quyen-va-phe-duyet.md).

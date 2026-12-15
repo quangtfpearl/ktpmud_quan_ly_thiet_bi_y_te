@@ -20,10 +20,10 @@ Ngày 18/10/2026, người dùng yêu cầu “hãy bắt đầu code back-end�
 | IMPL-02 | JWT HS256 15 phút, opaque refresh 7 ngày; chỉ lưu hash refresh | Theo nền tảng token trong SRC-02; secret ngẫu nhiên qua môi trường, không hardcode |
 | IMPL-03 | Token qua Authorization/JSON, không qua cookie; FE giữ trong bộ nhớ | Thay cho đề xuất cookie chưa chốt trước đây; không có ambient cookie/session nên tắt CSRF cho API này. Nếu chuyển cookie phải thiết kế CSRF lại |
 | IMPL-04 | Refresh rotation, phát hiện reuse, thu hồi phiên khi logout/khóa | Kiểm tra trạng thái tài khoản/thiết bị và quyền từ DB mỗi request; token cũ mất quyền khi phiên bị thu hồi |
-| IMPL-05 | ADMIN quản trị; EQUIPMENT_MANAGER quản lý thiết bị/khoa; DEPARTMENT_STAFF theo khoa; TECHNICIAN xử lý kỹ thuật và đọc toàn viện | Theo ma trận dự thảo; quyền tổ chức thực tế Q-05 vẫn cần nhóm rà soát. Bộ tên này là tên kỹ thuật, không tự đồng nhất chức danh ngoài đời |
+| IMPL-05 | ADMIN quản trị, DIRECTOR quyết định mua sắm và thanh lý từ V11, EQUIPMENT_MANAGER quản lý thiết bị/khoa; DEPARTMENT_STAFF theo khoa; TECHNICIAN xử lý kỹ thuật và đọc toàn viện | Theo ma trận dự thảo; quyền tổ chức thực tế Q-05 vẫn cần nhóm rà soát. Bộ tên này là tên kỹ thuật, không tự đồng nhất chức danh ngoài đời |
 | IMPL-06 | Một yêu cầu mở trên mỗi thiết bị; một phiếu sửa chữa trên mỗi yêu cầu ở đợt đầu | Giảm mơ hồ Q-07; muốn nhiều sự cố/lần sửa phải chỉnh quy trình và migration phù hợp |
 | IMPL-07 | Báo hỏng chuyển HONG, tiếp nhận chuyển BAO_TRI; hoàn tất PHUC_HOI chuyển DANG_SU_DUNG, CHUA_PHUC_HOI giữ HONG | Quy tắc demo đề xuất; đóng yêu cầu không tự đồng nghĩa máy đã tốt |
-| IMPL-08 | Người tiếp nhận là người ghi kết quả; ADMIN có thể xử lý thay | Lưu performed_by_user_id, kiểm tra quyền backend; chưa có lịch phân công kỹ thuật viên đầy đủ |
+| IMPL-08 | Người tiếp nhận là người ghi kết quả. Từ V11, ADMIN không xử lý thay | Lưu performed_by_user_id, kiểm tra quyền backend; chưa có lịch phân công kỹ thuật viên đầy đủ |
 | IMPL-09 | Không đổi code hoặc department qua PUT hồ sơ; có version để phát hiện cập nhật cũ | Bảo toàn mã/lịch sử; API điều chuyển chưa triển khai |
 | IMPL-10 | Dữ liệu ngoài khoa trả 404; thiếu quyền thao tác trả 403 | Giữ list/detail/history nhất quán; không dựa vào UI ẩn nút |
 | IMPL-11 | Trạng thái thiết bị hỗ trợ CHUA_SU_DUNG, DANG_SU_DUNG, HONG, BAO_TRI, DA_THANH_LY | Hai trạng thái bổ sung là thiết kế đích; chưa có API thanh lý/điều chuyển/bảo dưỡng đầy đủ |

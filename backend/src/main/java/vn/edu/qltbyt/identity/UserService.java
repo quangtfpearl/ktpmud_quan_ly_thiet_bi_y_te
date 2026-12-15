@@ -19,6 +19,7 @@ public class UserService {
     @Transactional
     public Map<String,Object> create(CurrentUser user,CreateUser input) {
         user.require("USER_MANAGE");
+        CurrentUser.validateRoles(input.roles());
         if(input.roles().contains("ADMIN")&&!user.roles().contains("ADMIN"))throw ApiException.forbidden();
         if(input.password().getBytes(StandardCharsets.UTF_8).length>72) throw ApiException.bad("Mật khẩu không vượt quá 72 byte UTF-8.");
         for(String role:input.roles()) if(db.find("SELECT id FROM roles WHERE name=:name",Db.params("name",role)).isEmpty()) throw ApiException.bad("Vai trò không tồn tại.");

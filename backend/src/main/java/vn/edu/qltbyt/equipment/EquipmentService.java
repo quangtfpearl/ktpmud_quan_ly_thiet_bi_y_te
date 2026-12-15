@@ -10,8 +10,8 @@ import vn.edu.qltbyt.identity.*;
 
 @Service
 public class EquipmentService {
-    private final Db db; private final AccessScope scope;
-    public EquipmentService(Db db,AccessScope scope) { this.db=db; this.scope=scope; }
+    private final Db db; private final AccessScope scope; private final DomainSupport domain;
+    public EquipmentService(Db db,AccessScope scope,DomainSupport domain) { this.db=db; this.scope=scope; this.domain=domain; }
     public record EquipmentInput(
         @NotBlank @Size(max=50) String code, @NotBlank @Size(max=255) String title,
         @NotNull @Positive Long departmentId, @NotNull @Positive Long deviceId,
@@ -23,20 +23,20 @@ public class EquipmentService {
         @Pattern(regexp="LOAI_[ABCD]") String riskLevel,
         @Positive Long unitId, @Positive Long providerId, @Positive Long projectId, @PositiveOrZero Long version) {}
     private static final String READ="""
-        SELECT e.*, d.name AS department_name, dv.name AS device_name,
+        SELECT e.*, d.name AS department_name, dv.name AS device_name, c0.stage AS commissioning_stage,
             (SELECT count(*) FROM corrective_actions c WHERE c.equipment_id=e.id AND c.resolved_at IS NULL AND e.status<>'DA_THANH_LY') AS open_corrective_count
-        FROM equipments e
+        FROM equipment_operations e LEFT JOIN equipment_commissioning c0 ON c0.equipment_id=e.id
         JOIN departments d ON d.id=e.department_id JOIN devices dv ON dv.id=e.device_id
         """;
     public PageResult<Map<String,Object>> list(CurrentUser user,String q,Long departmentId,String status,int page,int size) {
         user.require("EQUIPMENT_READ"); PageResult.validate(page,size);
-        if (status!=null && !Set.of("CHUA_SU_DUNG","DANG_SU_DUNG","HONG","BAO_TRI","DA_THANH_LY").contains(status)) throw ApiException.bad("Trạng thái thiết bị không hợp lệ.");
+        if (status!=null && !Set.of("TAM_NGUNG","CHUA_SU_DUNG","DANG_SU_DUNG","HONG","BAO_TRI","DA_THANH_LY").contains(status)) throw ApiException.bad("Trạng thái thiết bị không hợp lệ.");
         String where=" WHERE "+scope.equipmentPredicate(user,"e");
         var p=Db.params("scopeUser",user.id(),"limit",size,"offset",(long)page*size);
         if(q!=null && !q.isBlank()) { where+=" AND position(lower(:q) in lower(e.code || ' ' || e.title))>0"; p.put("q",q.trim()); }
         if(departmentId!=null) { where+=" AND e.department_id=:department"; p.put("department",departmentId); }
         if(status!=null) { where+=" AND e.status=:status"; p.put("status",status); }
-        return PageResult.of(db.list(READ+where+" ORDER BY e.id LIMIT :limit OFFSET :offset",p),page,size,db.scalar("SELECT count(*) FROM equipments e"+where,p));
+        return PageResult.of(db.list(READ+where+" ORDER BY e.id LIMIT :limit OFFSET :offset",p),page,size,db.scalar("SELECT count(*) FROM equipment_operations e"+where,p));
     }
     public List<Map<String,Object>> statusByDepartment(CurrentUser user) {
         user.require("EQUIPMENT_READ");
@@ -45,9 +45,10 @@ public class EquipmentService {
                 count(*) FILTER (WHERE e.status='DANG_SU_DUNG') AS in_use,
                 count(*) FILTER (WHERE e.status='CHUA_SU_DUNG') AS unused,
                 count(*) FILTER (WHERE e.status='HONG') AS broken,
-                count(*) FILTER (WHERE e.status='BAO_TRI') AS maintenance
+                count(*) FILTER (WHERE e.status='BAO_TRI') AS maintenance,
+                count(*) FILTER (WHERE e.status='TAM_NGUNG') AS suspended
             FROM departments d
-            LEFT JOIN equipments e ON e.department_id=d.id AND e.status<>'DA_THANH_LY'
+            LEFT JOIN equipment_operations e ON e.department_id=d.id AND e.status<>'DA_THANH_LY'
             LEFT JOIN devices v ON v.id=e.device_id
             WHERE %s
             GROUP BY d.id, d.name, v.id, v.name
@@ -65,13 +66,19 @@ public class EquipmentService {
         long id=db.insert("""
             INSERT INTO equipments(code,title,department_id,device_id,model,serial,asset_type,manufacturer,origin,qr_code,
                 import_price,first_value,present_value,risk_level,unit_id,provider_id,project_id,status)
-            VALUES(:code,:title,:department,:device,:model,:serial,:asset,:manufacturer,:origin,:qr,:importPrice,:firstValue,:presentValue,:risk,:unit,:provider,:project,'DANG_SU_DUNG') RETURNING id
+            VALUES(:code,:title,:department,:device,:model,:serial,:asset,:manufacturer,:origin,:qr,:importPrice,:firstValue,:presentValue,:risk,:unit,:provider,:project,'CHUA_SU_DUNG') RETURNING id
             """,parameters(input));
+        db.update("INSERT INTO equipment_commissioning(equipment_id,registered_by,stage) VALUES(:id,:actor,'CHO_NGHIEM_THU')",
+            Db.params("id",id,"actor",user.id()));
+        domain.event(user,"equipment",id,"REGISTERED",null);
         return get(user,id);
     }
     @Transactional
     public Map<String,Object> update(CurrentUser user,long id,EquipmentInput input) {
-        user.require("EQUIPMENT_WRITE"); var current=get(user,id);
+        user.require("EQUIPMENT_WRITE"); domain.lockEquipment(user,id,false);
+        var current=get(user,id);
+        if("CHO_BAN_GIAO".equals(current.get("commissioningStage")))
+            throw ApiException.conflict("Hồ sơ đã nghiệm thu, đang chờ khoa nhận.");
         if("DA_THANH_LY".equals(current.get("status")))throw ApiException.conflict("Hồ sơ đã thanh lý được giữ nguyên để bảo toàn lịch sử.");
         if(input.version()==null) throw ApiException.bad("Cần gửi version khi cập nhật thiết bị.");
         if(!Objects.equals(current.get("code"),input.code().trim())) throw ApiException.bad("Mã thiết bị không được thay đổi sau khi tạo.");

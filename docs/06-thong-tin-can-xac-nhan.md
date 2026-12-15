@@ -1,5 +1,7 @@
 # Thông tin và quyết định cần xác nhận
 
+Ngày 02/12/2026, bản triển khai dùng quản lý thiết bị hoặc quản trị viên nghiệm thu độc lập và nhân viên của khoa xác nhận nhận lại máy. Khi bảo trì hoặc kiểm định không đạt, việc khắc phục được lưu đến khi ghi nhận kết quả kiểm tra lại. Q-05, Q-07 và Q-16 vẫn cần đại diện cơ sở xác nhận vai trò, tiêu chí nghiệm thu và thẩm quyền đưa từng nhóm máy trở lại vận hành. [Quy trình đang dùng](14-quy-trinh-ban-giao-va-khac-phuc.md)
+
 **Quyết định tiếp theo 01/11/2026 — DEC-19:** người dùng đã yêu cầu làm API Gateway theo SRC-01. Đã triển khai Gateway riêng, routing thật và fixture mock; xem [IMPL-23–28](13-api-gateway.md). Quyết định hoãn phần Gateway được thay thế. Q-04 vẫn mở cho tiêu chí nghiệm thu/những thành phần khác, không tự coi đã được miễn. Chưa tạo dịch vụ/deploy Gateway online trong lượt này.
 
 **Cập nhật 01/11/2026:** người dùng yêu cầu tiếp tục hoàn thiện mã. Các luồng bổ sung dùng [IMPL-13–22](12-hoan-thien-nghiep-vu.md); đây là mặc định thực thi để nhóm review, không phải câu trả lời cho Q-05/Q-09/Q-10/Q-11/Q-12/Q-16. Link online cũ đã được người dùng xác nhận chạy trong hội thoại, vì vậy phần Q-15 ghi chưa deploy bên dưới là lịch sử ngày 19/10; bản 0.2 mới chưa push/deploy. Không hỏi lại có làm đủ phạm vi hoặc có làm frontend.
@@ -70,3 +72,11 @@ Cập nhật ngày 18/10/2026: đã nhận thông tin trực tiếp từ ngườ
 Khi có câu trả lời, thêm: mã Q; nội dung trả lời nguyên ý; người/nguồn xác nhận; ngày; quyết định được cập nhật; tài liệu/Story/thiết kế bị ảnh hưởng. Nếu câu trả lời chỉ là lựa chọn nội bộ, ghi rõ chưa có giảng viên hoặc đại diện nghiệp vụ xác nhận.
 
 Không điền ngày bắt đầu, tên người, MSV, chữ ký, tỉ lệ đóng góp, kết quả khảo sát hoặc test bằng dữ liệu suy đoán. Mâu thuẫn mới phải được ghi lại và xử lý trước công việc phụ thuộc; các phần độc lập vẫn có thể tiếp tục.
+
+Nhóm duyệt đợt 1 cho bản local. [Quy tắc tạm ngừng máy và xử lý phiếu chờ](14-quy-trinh-ban-giao-va-khac-phuc.md) áp dụng theo quyền đang có. Q-05, Q-07 và Q-16 còn mở cho việc xác nhận thẩm quyền và quy trình tại cơ sở.
+
+## Quyết định đợt 2 cho bản local
+
+Dùng phê duyệt độc lập kể cả ADMIN. Người nghiệm thu xác định yêu cầu kiểm định theo hồ sơ. Đối chiếu thu hồi và kết luận chênh lệch được ghi một lần. Q-05 và Q-16 vẫn cần xác nhận về thẩm quyền, trình tự và cách đính chính tại cơ sở. Theo yêu cầu của nhóm, bỏ biểu đồ so sánh giờ thực tế với kế hoạch trên Tổng quan, giữ nhật ký theo máy.
+
+Nhóm chọn [mô hình 5 vai trò](15-phan-quyen-va-phe-duyet.md) cho bản local. V11 thay thế ngoại lệ Admin cũ. Phê duyệt hai bước áp dụng cho mua sắm và thanh lý, điều chuyển do quản lý khác người lập duyệt.

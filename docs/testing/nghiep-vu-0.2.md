@@ -56,3 +56,16 @@ Bộ kiểm thử backend chạy trên PostgreSQL 14.22 tạm với Flyway V8 đ
 ## Biểu đồ hiện trạng thiết bị ngày 04/12/2026
 
 Trên PostgreSQL 14.22 tạm, 41/41 ca backend đạt. Ca mới kiểm tra bốn trạng thái, khoa chỉ có máy đã thanh lý, quyền theo khoa và truy cập khi chưa đăng nhập. Frontend build thành công, 5/5 ca client đạt. Một ca Edge qua Gateway local 8081 đăng nhập bằng tài khoản quản lý, bấm khoa có một thiết bị thử, đối chiếu trạng thái đang sử dụng 100%, chọn loại máy rồi chuyển sang khoa khác. Kịch bản tạo một khoa và một máy có mã UI-E2E trong cơ sở dữ liệu demo local.
+
+## Đợt 2 · V10
+
+- Backend chạy với PostgreSQL tạm, 50/50 ca đạt. Các trường hợp mới và liên quan được đối chiếu trong [RTM](../RTM.md).
+- Frontend build thành công, 5/5 ca client đạt. Edge chạy trên JAR tích hợp giao diện tại 127.0.0.1:8090 với PostgreSQL riêng tại cổng 54330. Lần đầu 13/14 ca đạt. Sau khi cho bài kiểm kê chờ hộp thoại nhập kết luận đóng, chạy lại trên cơ sở dữ liệu mới đạt 14/14 ca.
+- Bản demo qua Gateway 8081 trả HTTP 200, backend 8080 báo UP. V10 áp dụng thành công, trước và sau đều có 6 khoa và 69 thiết bị. Kiểm tra dữ liệu biểu đồ, chi tiết máy, danh sách lô và phạm vi khoa của nhân viên trên bản demo bằng thao tác đọc. Dữ liệu nghiệp vụ của kịch bản Edge nằm ở cơ sở dữ liệu thử riêng.
+- Kết quả chỉ áp dụng cho môi trường local.
+
+## V11 · Năm vai trò
+
+- PostgreSQL tạm và Spring Boot đạt 51/51 ca, gồm 50 ca tích hợp và một ca đơn vị. Có kiểm tra nâng cấp phiếu cũ, từ chối sai thẩm quyền, duyệt trước khi thẩm định, gửi phiên bản cũ, từ chối thiếu lý do và thời điểm cập nhật trạng thái thanh lý.
+- Frontend biên dịch thành công và đạt 5/5 ca client. Edge đạt 16/16 kịch bản trên cơ sở dữ liệu tạm riêng. Phiếu mua qua hai cấp, thanh lý qua ba người và điều chuyển giữ bước nhận tại khoa.
+- Qua Gateway local 8081, đăng nhập thành công cả sáu tài khoản thuộc năm vai trò. Sau V11 còn đủ 6 khoa, 69 máy, 4 phiếu mua sắm chờ thẩm định, 4.807 bản ghi giờ máy và 25 khoản sửa chữa trong 90 ngày. Không duyệt phiếu trên dữ liệu trình diễn.

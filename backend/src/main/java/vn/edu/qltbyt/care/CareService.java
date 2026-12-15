@@ -32,11 +32,11 @@ public class CareService {
         }else if(kind.equals("maintenances")){
             Long frequency=in.integer("frequencyMonths",false);if(frequency!=null&&(frequency<1||frequency>120))throw ApiException.bad("Chu kỳ bảo trì từ 1 đến 120 tháng.");
             Long provider=in.id("providerId",false);domain.reference("providers",provider);
-            if(id!=null&&db.scalar("SELECT count(*) FROM maintenance_logs WHERE maintenance_id=:id AND performed_date::date<:start",Db.params("id",id,"start",in.date("startDate",true)))>0)throw ApiException.bad("Ngày bắt đầu không được sau những lần bảo trì đã ghi nhận.");
+            if(id!=null&&db.scalar("SELECT count(*) FROM maintenance_logs WHERE maintenance_id=:id AND (performed_date AT TIME ZONE 'UTC')::date<:start",Db.params("id",id,"start",in.date("startDate",true)))>0)throw ApiException.bad("Ngày bắt đầu không được sau những lần bảo trì đã ghi nhận.");
             p.putAll(Db.params("start",in.date("startDate",true),"provider",provider,"title",in.text("title",255,true),"frequency",frequency));
             columns="equipment_id,provider_id,title,start_date,frequency_months";values=":equipment,:provider,:title,:start,:frequency";changes="provider_id=:provider,title=:title,start_date=:start,frequency_months=:frequency";
         }else{
-            var start=in.date("inspectionDate",true);var end=in.date("nextInspectionDate",true);Input.dates(start,end);if(start.isAfter(LocalDate.now()))throw ApiException.bad("Ngày thực hiện kiểm định không được ở tương lai.");
+            var start=in.date("inspectionDate",true);var end=in.date("nextInspectionDate",true);Input.dates(start,end);if(start.isAfter(VietnamDate.today()))throw ApiException.bad("Ngày thực hiện kiểm định không được ở tương lai.");
             p.putAll(Db.params("start",start,"end",end,"body",in.text("inspectionBody",255,true),"certificate",in.text("certificateNumber",100,true),"result",in.choice("result","DAT","KHONG_DAT")));
             columns="equipment_id,inspection_date,next_inspection_date,inspection_body,certificate_number,result";values=":equipment,:start,:end,:body,:certificate,:result";changes="";
         }
@@ -53,7 +53,7 @@ public class CareService {
         var visible=db.one("SELECT m.* FROM maintenances m JOIN equipments e ON e.id=m.equipment_id WHERE m.id=:id AND "+scope.equipmentPredicate(u,"e"),Db.params("id",id,"scopeUser",u.id()));
         long eq=Db.id(visible,"equipmentId");domain.lockEquipment(u,eq,false);
         var plan=db.one("SELECT * FROM maintenances WHERE id=:id FOR UPDATE",Db.params("id",id));domain.version(plan,in.version());
-        LocalDate date=in.date("performedDate",true);if(date.isAfter(LocalDate.now())||date.isBefore((LocalDate)plan.get("startDate")))throw ApiException.bad("Ngày bảo trì phải từ ngày bắt đầu kế hoạch đến hôm nay.");
+        LocalDate date=in.date("performedDate",true);if(date.isAfter(VietnamDate.today())||date.isBefore((LocalDate)plan.get("startDate")))throw ApiException.bad("Ngày bảo trì phải từ ngày bắt đầu kế hoạch đến hôm nay.");
         String result=in.choice("resultStatus","DAT","KHONG_DAT");
         String notes=in.text("notes",500,true);
         long log=db.insert("INSERT INTO maintenance_logs(maintenance_id,performed_by_user_id,performed_date,result_status,notes) VALUES(:id,:actor,:date,:result,:notes) RETURNING id",Db.params("id",id,"actor",u.id(),"date",date.atStartOfDay().toInstant(ZoneOffset.UTC),"result",result,"notes",notes));
@@ -69,11 +69,43 @@ public class CareService {
         var p=Db.params("scopeUser",u.id(),"equipment",equipment,"limit",size,"offset",(long)page*size);
         return PageResult.of(db.list("SELECT l.*,m.title,e.code AS equipment_code"+base+" ORDER BY l.id DESC LIMIT :limit OFFSET :offset",p),page,size,db.scalar("SELECT count(*)"+base,p));
     }
-    public List<Map<String,Object>> due(CurrentUser u){
-        u.require("EQUIPMENT_READ");String scoped=scope.equipmentPredicate(u,"e");
-        // Last execution advances the cycle. A one-off plan disappears after its first log.
-        return db.list("""
-            SELECT * FROM (
+    private record Schedule(String sql, Map<String,Object> params) {}
+    private static final String ORDER = " ORDER BY due_date,equipment_id,kind,id";
+
+    public List<Map<String,Object>> due(CurrentUser u) {
+        var query=schedule(u,null,"all");
+        return db.list(query.sql()+ORDER,query.params());
+    }
+
+    @Transactional(readOnly=true, isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public PageResult<Map<String,Object>> due(CurrentUser u, String kind, String period, int page, int size) {
+        var query=schedule(u,kind,period);
+        PageResult.validate(page,size);
+        var params=query.params();
+        long total=db.scalar("SELECT count(*) FROM ("+query.sql()+") matches",params);
+        params.put("limit",size);
+        params.put("offset",(long)page*size);
+        var items=db.list(query.sql()+ORDER+" LIMIT :limit OFFSET :offset",params);
+        return PageResult.of(items,page,size,total);
+    }
+
+    private Schedule schedule(CurrentUser u,String kind,String period) {
+        u.require("EQUIPMENT_READ");
+        String scoped=scope.equipmentPredicate(u,"e");
+        if(kind!=null && !Set.of("KIEM_DINH","BAO_TRI","BAO_HANH").contains(kind))
+            throw ApiException.bad("Loại lịch không hợp lệ.");
+        LocalDate today=VietnamDate.today();
+        String window=switch(period) {
+            case "overdue" -> "due_date < :today";
+            case "today" -> "due_date = :today";
+            case "next7", "next30" -> "due_date > :today AND due_date <= :until";
+            case "all" -> "due_date <= :until";
+            default -> throw ApiException.bad("Khoảng thời gian không hợp lệ.");
+        };
+        var params=Db.params("scopeUser", u.id(), "kind", kind, "today", today,
+                "until", today.plusDays(period.equals("next7") ? 7 : 30));
+        String sql="""
+            SELECT *, CASE WHEN due_date < :today THEN 'QUA_HAN' WHEN due_date = :today THEN 'HOM_NAY' ELSE 'SAP_DEN' END AS timing FROM (
               SELECT 'BAO_HANH' AS kind,w.id,e.id AS equipment_id,e.code AS equipment_code,e.title,w.end_date AS due_date
               FROM warranties w JOIN equipments e ON e.id=w.equipment_id WHERE %s AND e.status<>'DA_THANH_LY'
               UNION ALL
@@ -84,9 +116,10 @@ public class CareService {
               SELECT 'BAO_TRI',m.id,e.id,e.code,e.title,
                 CASE WHEN l.last_date IS NULL THEN m.start_date WHEN m.frequency_months IS NOT NULL THEN (l.last_date+make_interval(months=>m.frequency_months))::date END
               FROM maintenances m JOIN equipments e ON e.id=m.equipment_id
-              LEFT JOIN LATERAL(SELECT max(performed_date)::date AS last_date FROM maintenance_logs WHERE maintenance_id=m.id) l ON true
+              LEFT JOIN LATERAL(SELECT (max(performed_date) AT TIME ZONE 'UTC')::date AS last_date FROM maintenance_logs WHERE maintenance_id=m.id) l ON true
               WHERE %s AND e.status<>'DA_THANH_LY'
-            ) schedules WHERE due_date<=CURRENT_DATE+30 ORDER BY due_date,equipment_id,kind LIMIT 100
-            """.formatted(scoped,scoped,scoped),Db.params("scopeUser",u.id()));
+            ) schedules WHERE
+            """.formatted(scoped,scoped,scoped) + window + (kind==null ? "" : " AND kind=:kind");
+        return new Schedule(sql,params);
     }
 }

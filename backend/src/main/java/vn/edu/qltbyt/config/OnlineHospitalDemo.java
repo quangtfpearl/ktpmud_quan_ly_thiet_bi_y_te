@@ -20,7 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class OnlineHospitalDemo implements ApplicationRunner {
     private final DataSource dataSource;
     private final JdbcTemplate jdbc;
-    public OnlineHospitalDemo(DataSource dataSource, JdbcTemplate jdbc) {
+    private final DemoData demo;
+    public OnlineHospitalDemo(DataSource dataSource, JdbcTemplate jdbc, DemoData demo) {
+        this.demo=demo;
         this.dataSource=dataSource;
         this.jdbc=jdbc;
     }
@@ -28,6 +30,23 @@ public class OnlineHospitalDemo implements ApplicationRunner {
     @Override @Transactional
     public void run(ApplicationArguments args) {
         jdbc.execute("SELECT pg_advisory_xact_lock(20261204,69)");
+        addWards();
+        if(jdbc.queryForObject("""
+            SELECT EXISTS(SELECT 1 FROM operation_events
+                WHERE entity_type='demo_import' AND entity_id=20261215 AND action='PERFORMANCE_SAMPLE_ADDED')
+            """,Boolean.class))return;
+        demo.seedOnlineReviewers();
+        var metrics=new ResourceDatabasePopulator(new ClassPathResource("demo/metrics-online.sql"));
+        metrics.setSqlScriptEncoding("UTF-8");
+        metrics.execute(dataSource);
+        jdbc.update("""
+            INSERT INTO operation_events(entity_type,entity_id,action,actor_id,detail)
+            SELECT 'demo_import',20261215,'PERFORMANCE_SAMPLE_ADDED',id,'Lịch sử minh họa chi phí và giờ máy BV26'
+            FROM users WHERE username='admin'
+            """);
+    }
+
+    private void addWards() {
         if (jdbc.queryForObject("""
             SELECT EXISTS(SELECT 1 FROM operation_events
                 WHERE entity_type='demo_import' AND entity_id=20261204 AND action='HOSPITAL_SAMPLE_ADDED')

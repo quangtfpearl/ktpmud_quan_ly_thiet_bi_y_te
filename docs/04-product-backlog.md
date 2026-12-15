@@ -204,7 +204,9 @@ Scenario: TC-21 Hoàn tất sửa chữa hợp lệ
   Given yêu cầu DANG_SUA, phiếu đúng thiết bị và dữ liệu kết quả hợp lệ
   When ghi kết quả và hoàn tất xử lý
   Then lưu nội dung, chi phí và thời gian hoàn thành
-  And yêu cầu chuyển DA_XU_LY, trạng thái thiết bị theo kết quả đã duyệt
+  And khi phục hồi, phiếu chờ nghiệm thu độc lập rồi chờ khoa nhận lại
+  And khi nghiệm thu không đạt, phiếu chờ lần sửa mới với ghi nhận lần trước
+  And chỉ xác nhận nhận máy đã nghiệm thu đạt khi thuộc khoa quản lý và không còn việc khắc phục mở
   And các thay đổi cùng thành công hoặc cùng rollback
 
 Scenario: TC-22 Kết quả không hợp lệ
@@ -316,12 +318,15 @@ Là cán bộ quản lý thiết bị, tôi muốn lập phiếu và xử lý đ
 ```gherkin
 Scenario: TC-33 Điều chuyển thiết bị hợp lệ
   Given người dùng có quyền và khoa nguồn/đích khác nhau, thiết bị ở khoa nguồn và người thao tác có quyền của bước tương ứng
+  And đã đến ngày điều chuyển theo giờ Việt Nam
   When lập phiếu hoặc duyệt phiếu theo trạng thái hợp lệ
-  Then chỉ khi phê duyệt thành công mới cập nhật khoa thiết bị và lịch sử trong cùng giao dịch
+  Then phiếu đã duyệt chờ khoa đích nhận, khoa quản lý hiện tại giữ quyền trong thời gian chờ
+  And khi nhân viên thuộc khoa đích xác nhận nhận máy, đổi khoa, kết thúc phân công cũ và ghi lịch sử trong cùng giao dịch
+  And khi khoa đích từ chối, lưu lý do và giữ khoa gốc
 
 Scenario: TC-34 Điều chuyển thiết bị bị từ chối
-  Given phiếu đã xử lý hoặc khoa hiện tại khác nguồn dự kiến
-  When lập phiếu hoặc duyệt phiếu theo trạng thái hợp lệ
+  Given phiếu đã xử lý, khoa hiện tại khác nguồn dự kiến hoặc chưa đến ngày điều chuyển theo giờ Việt Nam
+  When gửi thao tác lập hoặc duyệt phiếu tương ứng
   Then báo xung đột và không đổi khoa hoặc lịch sử một phần
 ```
 
@@ -407,6 +412,8 @@ Scenario: TC-44 Danh mục vật tư bị từ chối
 
 ## US-23 Nhập và theo dõi tồn kho
 
+Với vật tư theo lô, thủ kho ghi số lô và hạn dùng, xem số dư từng lô và lượng còn có thể cấp. Khi gửi lại cùng mã giao dịch nhưng đổi số lô hoặc hạn dùng, hệ thống báo xung đột.
+
 Là nhân viên kho có quyền, tôi muốn ghi nhận nguồn tăng tồn và mức tối thiểu để đối chiếu tồn kho và phát hiện thiếu vật tư. FR-22; UC-23; thuộc phạm vi đích, đợt sau demo đầu; chưa có lịch cam kết. Nghiệp vụ/quyền và schema bổ sung là đề xuất cần Q-05/Q-10/Q-16, cùng Q-09 cho phiên xác thực.
 
 ```gherkin
@@ -422,6 +429,8 @@ Scenario: TC-46 Nhập và theo dõi tồn kho bị từ chối
 ```
 
 ## US-24 Cấp phát và thay thế vật tư
+
+Khi thủ kho cấp vật tư theo lô, hệ thống phân bổ từ lô còn hạn gần nhất. Nếu số lượng còn hạn không đủ, toàn bộ phiếu bị từ chối. Người có quyền đọc kho tra cứu được số lượng từ mỗi lô theo chứng từ và nơi nhận.
 
 Là nhân viên kho có quyền, tôi muốn cấp vật tư cho khoa hoặc thiết bị để theo dõi sử dụng mà không làm âm tồn. FR-23; UC-24; thuộc phạm vi đích, đợt sau demo đầu; chưa có lịch cam kết. Nghiệp vụ/quyền và schema bổ sung là đề xuất cần Q-05/Q-10/Q-16, cùng Q-09 cho phiên xác thực.
 
@@ -521,3 +530,30 @@ Scenario: TC-58 Cơ cấu khoa và thời kỳ nhân sự bị từ chối
 ## US-GW-01 Điểm vào API và routing/mock
 
 Là người phát triển frontend, tôi muốn điểm vào API ổn định và fixture mock có đánh dấu để phát triển song song. Nguồn COURSE-10/SRC-01 tuần 3; người dùng yêu cầu thực hiện ngày 01/11/2026. AC Given–When–Then TC-GW-01–04 và quy tắc triển khai tại [đặc tả Gateway](13-api-gateway.md). Bằng chứng ở [kiểm chứng Gateway](testing/gateway.md); không đổi các Story/TC trước đó hoặc tự nhận đã nghiệm thu môn học.
+
+Bổ sung US-19 (04/12/2026). Khi người xét duyệt có quyền mở Tổng quan, họ thấy dự toán theo khoa và có thể lọc những phiếu mà khoa chưa có máy cùng loại đang sử dụng. Khi quyết định thành công, phiếu rời danh sách chờ. Người thiếu quyền không xem được tổng hợp. Phiếu cũ thiếu loại máy không được tính vào bộ lọc này.
+
+Bổ sung US-07 theo yêu cầu ngày 04/12/2026. Với tài khoản có quyền đọc thiết bị, khi chọn một loại máy trên Tổng quan thì mỗi khoa hiển thị số máy tương ứng. Khi bấm vào khoa, người xem thấy phân bố trạng thái của từng loại, kể cả loại khác với bộ lọc so sánh. Khoa chưa có thiết bị chưa thanh lý hiển thị 0 máy. Người có phạm vi một khoa chỉ nhận số liệu của khoa được phân công.
+
+US-07 bổ sung phần hiển thị theo vai trò. Khi đăng nhập bằng tài khoản quản lý, người dùng thấy biểu đồ nhiều khoa và đề xuất trong phạm vi quyền. Với kỹ thuật viên, trang chủ hiển thị yêu cầu sửa chữa và số phiếu chờ. Với nhân viên khoa, trang chủ hiển thị chi tiết khoa được phân công; khi chưa có phân công thì hiện trạng thái trống.
+
+## Tiêu chí bổ sung đợt 1
+
+- US-07/16/17/19. Với máy duy nhất của khoa, khi kiểm định không đạt thì quản lý thấy một máy tạm ngừng, không máy đang sử dụng và phiếu mua thuộc bộ lọc thiếu máy. Người có quyền nhận cũng bị chặn cho đến khi hoàn tất khắc phục. Khoa ngoài phạm vi không hiện.
+- US-11/12. Với phiếu đang sửa, khi kỹ thuật viên hẹn chờ linh kiện thì phiếu giữ lịch sử và tiếp tục được ở ca sau. Nhân viên khoa không được tiếp tục sửa. Kết luận không thể sửa không tự thanh lý.
+- US-13–16. Với 100 mốc cũ và lịch kiểm định ngày mai, người có quyền vẫn tìm thấy lịch qua phân trang và bộ lọc. Không trả thiết bị ngoài khoa được xem.
+
+## Tiêu chí bổ sung đợt 2
+
+| Story và giá trị | Khi đã có | Khi thao tác | Kết quả và ngoại lệ |
+|---|---|---|---|
+| US-06 · Khoa nhận máy đã nghiệm thu | Máy mới chưa sử dụng | Người quản lý khác người tạo nghiệm thu, khoa nhận | Máy được sử dụng sau khi nhận. Chặn tự nghiệm thu, sai khoa hoặc thiếu kiểm định bắt buộc. |
+| US-17/19/21 · Quản lý kiểm soát phê duyệt | Phiếu chờ quyết định | Người lập tự duyệt hoặc từ chối | Chặn cả ADMIN. Người khác đủ quyền vẫn có thể xử lý. |
+| US-07/11 · Theo dõi nhật ký và chi phí sửa chữa | Có giờ dự kiến, giờ thực tế hoặc kết quả sửa | Quản lý chọn kỳ, khoa | Biểu đồ hiển thị số lần sửa và tổng chi phí. Xem giờ máy trong chi tiết thiết bị. Chặn ghi trùng ngày, sai phạm vi hoặc thiếu quyền xem. |
+| US-23/24 · Kho ngăn cấp nhầm lô thu hồi | Lô đã cấp một phần | Người có quyền quản lý kho thu hồi và đối chiếu | Loại lô khỏi cấp phát, giữ lịch sử. Chặn ghi vượt số đã cấp và đối chiếu lặp. |
+| US-20 · Quản lý giải trình sai lệch | Đợt đã đóng và có chênh lệch | Quản lý lưu kết luận kèm biên bản | Giữ nguyên kiểm kê và hồ sơ. Chặn kết luận lặp hoặc dòng khớp. |
+
+## Tiêu chí V11
+
+- US-19/21. Khi có phiếu chờ thẩm định, nếu quản lý khác người lập gửi nhận xét đạt thì Ban giám đốc mới được quyết định. Từ chối cần lý do. Không ghi nhận quyết định khi sai người, sai bước hoặc phiên bản cũ.
+- US-27/28. Khi quản trị đăng nhập, hệ thống chỉ hiện quản lý tài khoản, vai trò, nhật ký và hồ sơ cá nhân. Khi quản trị yêu cầu xử lý phiếu tài sản, API từ chối.

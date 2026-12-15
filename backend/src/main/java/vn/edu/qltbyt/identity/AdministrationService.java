@@ -29,7 +29,9 @@ public class AdministrationService {
         long adminId=db.scalar("SELECT id FROM roles WHERE name='ADMIN'",Map.of());
         if(!ids.contains(adminId)&&db.scalar("SELECT count(*) FROM user_roles WHERE user_id=:id AND role_id=:role",Db.params("id",id,"role",adminId))>0)lastAdmin(id);
         if(id==u.id()&&!ids.contains(adminId))throw ApiException.bad("Không thể tự bỏ vai trò quản trị đang sử dụng.");
-        for(long role:ids)db.one("SELECT id FROM roles WHERE id=:id",Db.params("id",role));
+        Set<String> names=new HashSet<>();
+        for(long role:ids)names.add((String)db.one("SELECT name FROM roles WHERE id=:id",Db.params("id",role)).get("name"));
+        CurrentUser.validateRoles(names);
         db.update("DELETE FROM user_roles WHERE user_id=:id",Db.params("id",id));for(long role:ids)db.update("INSERT INTO user_roles(user_id,role_id) VALUES(:id,:role)",Db.params("id",id,"role",role));domain.event(u,"users",id,"ROLES_CHANGED",null);
     }
     public void lastAdmin(long target){
@@ -40,13 +42,28 @@ public class AdministrationService {
         admin(u);Input in=new Input(body);String name=in.text("name",50,true);if(!name.matches("[A-Z][A-Z0-9_]{1,49}"))throw ApiException.bad("Tên vai trò dùng chữ hoa, số và dấu gạch dưới.");
         var ids=in.ids("permissionIds");if(ids.isEmpty())throw ApiException.bad("Cần ít nhất một quyền.");
         db.list("SELECT pg_advisory_xact_lock(834971)",Map.of());
-        if(id!=null){var old=db.one("SELECT * FROM roles WHERE id=:id FOR UPDATE",Db.params("id",id));if("ADMIN".equals(old.get("name")))throw ApiException.bad("Vai trò ADMIN được giữ cố định để tránh mất quyền quản trị.");domain.version(old,in.version());if(!name.equals(old.get("name")))throw ApiException.bad("Không đổi mã vai trò đã tạo.");}
-        for(long permission:ids)db.one("SELECT id FROM permissions WHERE id=:id",Db.params("id",permission));
+        if(id!=null){var old=db.one("SELECT * FROM roles WHERE id=:id FOR UPDATE",Db.params("id",id));if(Set.of("ADMIN","DIRECTOR").contains(old.get("name")))throw ApiException.bad("Vai trò quản trị và Ban giám đốc được giữ cố định.");domain.version(old,in.version());if(!name.equals(old.get("name")))throw ApiException.bad("Không đổi mã vai trò đã tạo.");}
+        for(long permission:ids){
+            var p=db.one("SELECT name FROM permissions WHERE id=:id",Db.params("id",permission));
+            if(Set.of("USER_MANAGE","ASSET_DECIDE").contains(p.get("name")))throw ApiException.bad("Quyền này chỉ dành cho vai trò hệ thống tương ứng.");
+        }
         String description=in.text("description",255,false);
         if(id==null)id=db.insert("INSERT INTO roles(name,description) VALUES(:name,:description) RETURNING id",Db.params("name",name,"description",description));
         else db.update("UPDATE roles SET description=:description,version=version+1 WHERE id=:id",Db.params("id",id,"description",description));
         db.update("DELETE FROM role_permissions WHERE role_id=:id",Db.params("id",id));
         for(long permission:ids)db.update("INSERT INTO role_permissions(role_id,permission_id) VALUES(:id,:p)",Db.params("id",id,"p",permission));domain.event(u,"roles",id,"PERMISSIONS_CHANGED",null);return db.one("SELECT * FROM roles WHERE id=:id",Db.params("id",id));
+    }
+    public Map<String,Object> overview(CurrentUser u){
+        admin(u);
+        var summary=db.one("""
+            SELECT count(*) AS accounts,count(*) FILTER(WHERE is_active) AS active_accounts,
+                   (SELECT count(*) FROM roles) AS roles FROM users
+            """,Map.of());
+        summary.put("events",db.list("""
+            SELECT e.id,e.entity_type,e.entity_id,e.action,e.occurred_at,u.username
+            FROM operation_events e JOIN users u ON u.id=e.actor_id ORDER BY e.id DESC LIMIT 15
+            """,Map.of()));
+        return summary;
     }
     public List<Map<String,Object>> sessions(CurrentUser u){return db.list("SELECT id,device_name,device_type,platform,registered_at,last_seen_at,is_active,revoked_at,(id=:session) AS current_session FROM user_devices WHERE user_id=:user ORDER BY id DESC",Db.params("user",u.id(),"session",u.sessionId()));}
     @Transactional public void revoke(CurrentUser u,long id){

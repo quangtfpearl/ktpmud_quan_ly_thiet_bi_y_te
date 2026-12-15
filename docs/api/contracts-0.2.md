@@ -36,7 +36,7 @@ ID trong ví dụ chỉ minh họa: lấy ID thực tế từ API danh mục/kho
 {"equipmentId":1,"inspectionDate":"2026-11-01","nextInspectionDate":"2027-11-01","inspectionBody":"Đơn vị demo","certificateNumber":"DEMO-001","result":"DAT"}
 ```
 
-Kết quả `DAT|KHONG_DAT`. `GET /care/due` trả tối đa 100 mốc có ngày đến hạn không sau 30 ngày nữa, gồm cả quá hạn. Danh sách vẫn tuân thủ phạm vi thiết bị.
+Kết quả `DAT|KHONG_DAT`. `GET /care/due` trả danh sách mốc có ngày đến hạn không sau 30 ngày nữa, gồm cả quá hạn. Danh sách vẫn tuân thủ phạm vi thiết bị.
 
 ## Phiếu tài sản
 
@@ -64,7 +64,7 @@ Kết quả `DAT|KHONG_DAT`. `GET /care/due` trả tối đa 100 mốc có ngày
 {"version":0,"note":"Nội dung quyết định"}
 ```
 
-Từ chối/hủy bắt buộc note. Admin ngoại lệ demo có thể duyệt phiếu của mình; manager cần người khác duyệt. `GET /assets/{kind}/{id}/events` trả lịch sử trong phạm vi có quyền đọc phiếu. Quy tắc trạng thái và tác động xem IMPL-14–17.
+Từ chối/hủy bắt buộc note. Người lập không thể thẩm định hoặc quyết định. Với mua sắm và thanh lý, quản lý khác người lập gửi appraise hoặc decline kèm version và note. Ban giám đốc chỉ được approve hoặc reject sau khi thẩm định đạt. `GET /assets/{kind}/{id}/events` trả lịch sử trong phạm vi có quyền đọc phiếu. Quy tắc trạng thái và tác động xem IMPL-14–17.
 
 ## Kiểm kê
 
@@ -112,4 +112,28 @@ Hoặc chỉ gửi equipmentId thay departmentId; không gửi cả hai. Nhập 
 
 Lỗi: 400 dữ liệu sai; 401 phiên hết/không hợp lệ; 403 thiếu quyền; 404 ngoài phạm vi/không tìm thấy; 409 trùng, stale version hoặc sai trạng thái. Sau 409 cần tải lại dữ liệu và kiểm tra trước khi gửi lại, không tự tăng version để ép lưu.
 
-Mua sắm (04/12/2026). POST /assets/procurements nhận thêm deviceId và requestedQuantity theo cặp tùy chọn. GET /assets/procurements/overview trả departments cho toàn phạm vi quyền và tickets theo departmentId, noWorking, page, size. Chỉ phiếu CHO_DUYET tham gia. Khi thiếu loại thiết bị, working và unavailable là null. Duyệt và từ chối dùng các lệnh có version hiện hành.
+Mua sắm (04/12/2026). POST /assets/procurements nhận thêm deviceId và requestedQuantity theo cặp tùy chọn. GET /assets/procurements/overview trả departments cho toàn phạm vi quyền và tickets theo departmentId, noWorking, page, size. Quản lý xem CHO_THAM_DINH, Ban giám đốc xem CHO_DUYET. Khi thiếu loại thiết bị, working và unavailable là null. Duyệt và từ chối dùng các lệnh có version hiện hành.
+
+## Thay đổi đợt 1
+
+- GET `/care/due?page=0&size=20` trả PageResult với timing (QUA_HAN, HOM_NAY, SAP_DEN). kind tùy chọn BAO_HANH, BAO_TRI, KIEM_DINH. period nhận all, overdue, today, next7, next30. Gọi không tham số giữ dạng mảng cũ.
+- GET `/equipments` hỗ trợ lọc TAM_NGUNG. Trường suspended được bổ sung vào dữ liệu biểu đồ và đối chiếu phiếu mua theo loại.
+- POST `/repair-requests/{id}/complete` với CHUA_PHUC_HOI nhận nextStep (CHO_LINH_KIEN, CHO_DON_VI_NGOAI, CHO_TIEP_TUC kèm followUpDate hoặc KHONG_THE_SUA không hẹn). Client cũ không gửi nextStep chuyển CHO_TIEP_TUC. Dùng lại POST `/repair-requests/{id}/accept` để bắt đầu lần sửa tiếp.
+
+## Đợt 2 · Đường dẫn dưới /api/v1
+
+| Phương thức và đường dẫn | Nội dung |
+|---|---|
+| GET /equipments/{id}/lifecycle | Thông tin nghiệm thu nếu có, quan hệ thành viên khoa và nhật ký máy |
+| POST /equipments/{id}/commissioning/accept | version, reference, note, documentsChecked, trialPassed, inspectionRequired |
+| POST /equipments/{id}/commissioning/return | version, reference, note |
+| POST /equipments/{id}/commissioning/receive | version, note |
+| POST /equipments/{id}/usage | version, usedOn, plannedHours, usedHours |
+| GET /equipments/performance?days=30 | Kỳ 7, 30, 90, 365 ngày, mặc định 30. Tổng hợp theo khoa và thiết bị |
+| POST /stock/lots/{id}/recall | reference, reason |
+| POST /stock/lot-trace/{id}/reconcile | returned, note theo dòng phân bổ lô |
+| POST /assets/inventories/{id}/items/{item}/resolve | version, outcome, reference, note |
+
+## V11
+
+GET /administration/overview cho ADMIN trả số tài khoản, số tài khoản hoạt động, vai trò và 15 sự kiện mới nhất. POST /assets/{procurements|liquidations}/{id}/{appraise|decline} cần quyền ASSET_MANAGE của quản lý. Các lệnh approve và reject cho hai loại phiếu này cần DIRECTOR và ASSET_DECIDE. Máy chủ lấy người xử lý từ phiên. Truy vấn performance và tổng quan mua sắm mở cho Ban giám đốc.

@@ -4,7 +4,7 @@ export type Named = { id: number; name: string; code?: string };
 export type Catalogs = { deviceTypes: Named[]; units: Named[]; providers: Named[];projects:Named[] };
 export type Equipment = {
   id: number; code: string; title: string; departmentId: number; departmentName: string;
-  deviceId: number; deviceName: string; status: string; version: number; openCorrectiveCount: number;
+  deviceId: number; deviceName: string; status: string; version: number; openCorrectiveCount: number; commissioningStage?: string | null;
   model?: string | null; serial?: string | null; manufacturer?: string | null; origin?: string | null;
   assetType?: string | null; qrCode?: string | null; riskLevel?: string | null;
   unitId?: number | null; providerId?: number | null; projectId?: number | null;
@@ -12,8 +12,9 @@ export type Equipment = {
 };
 export type Repair = { id: number; equipmentId: number; equipmentCode: string; equipmentTitle: string;
   requestedByUserId: number; issueDescription: string; priority: string; status: string; version: number;
-  requestDate: string; repairs?: RepairRecord[]; canReceive?: boolean };
+  requestDate: string; followUpDate?: string | null; responsibleName?: string | null; repairs?: RepairRecord[]; canReceive?: boolean };
 export type RepairRecord = { id: number; repairRequestId: number; repairCost: number | null;
+  nextStep?: string | null; followUpDate?: string | null;
   repairDetails: string | null; performedByUserId: number; resultStatus: string | null;
   startDate: string; completedDate: string | null; completedByUserId?: number | null;
   reviewResult?: 'DAT'|'KHONG_DAT'|null; reviewNote?: string | null; reviewedByUserId?: number | null;

@@ -24,13 +24,13 @@ Các mẫu request và quy tắc gửi version/ID được ghi trong [hợp đ�
 
 | Mã | Quy tắc đang dùng | Câu hỏi chưa đóng |
 |---|---|---|
-| IMPL-13 | Admin và quản lý có `ASSET_MANAGE`, `STOCK_MANAGE`; kỹ thuật viên có `CARE_WRITE`, `STOCK_READ`; nhân viên khoa có `PROCUREMENT_REQUEST`. Quyền được bổ sung một lần khi nâng DB, không khôi phục lại mỗi lần boot | Q-05: cần review ma trận quyền thực tế và vai trò kho riêng |
-| IMPL-14 | Mua sắm/điều chuyển/thanh lý bắt đầu `CHO_DUYET`, kết thúc `DA_DUYET`, `TU_CHOI` hoặc `DA_HUY`. Quản lý không duyệt phiếu do chính mình lập; ADMIN được ngoại lệ cho demo. Người lập có thể hủy phiếu còn chờ; từ chối/hủy bắt buộc có lý do | Q-16: số cấp duyệt, tách nhiệm vụ và tiếp nhận mua sắm thực tế |
-| IMPL-15 | Duyệt điều chuyển đồng thời đổi khoa, tăng version và kết thúc phân công thiết bị hiện tại. Chặn thiết bị đã thanh lý, sửa chữa chưa kết thúc, khoa nguồn đã đổi, ngày chuyển chưa đến hoặc đang chờ thanh lý. Hủy/từ chối không thay khoa | Q-11/Q-16: người phụ trách mới và quy trình bàn giao |
+| IMPL-13 | Quản trị hệ thống tách khỏi quản lý thiết bị. Quản lý phụ trách tài sản và kho, kỹ thuật viên ghi kết quả kỹ thuật, nhân viên thao tác tại khoa, lãnh đạo quyết định mua sắm và thanh lý | [Phân quyền V11](15-phan-quyen-va-phe-duyet.md) |
+| IMPL-14 | Mua sắm và thanh lý qua thẩm định rồi mới quyết định. Người lập chỉ có thể hủy khi còn chờ. Từ chối hoặc hủy cần lý do | Q-16 |
+| IMPL-15 | Duyệt điều chuyển chuyển sang chờ nhận. Khoa đích nhận máy mới đổi khoa và kết thúc phân công cũ. Chặn thiết bị đã thanh lý, sửa chữa chưa kết thúc, khoa nguồn đã đổi, ngày chuyển chưa đến hoặc đang chờ thanh lý. Hủy/từ chối không thay khoa | Q-11/Q-16: người phụ trách mới và quy trình bàn giao |
 | IMPL-16 | Duyệt thanh lý đồng thời đặt trạng thái `DA_THANH_LY`, giá trị hiện tại bằng 0 và kết thúc phân công; giữ tài sản cùng lịch sử và khóa chỉnh sửa hồ sơ đã thanh lý. Chặn khi còn sửa chữa hoặc điều chuyển chờ. Không thực hiện trước ngày ghi trong phiếu | Q-12/Q-16: kế toán và thẩm quyền thanh lý |
 | IMPL-17 | Mở kiểm kê chụp danh sách thiết bị chưa thanh lý của khoa hoặc toàn đơn vị. Từng dòng giữ khoa/trạng thái trên sổ, kết quả thực tế, người và giờ kiểm. Không tự sửa hồ sơ thiết bị theo kết quả kiểm kê. Chỉ đóng khi đã ghi đủ; sau khi đóng không sửa kết quả | Q-16: mở lại đợt, xử lý chênh lệch, phạm vi bắt buộc |
 | IMPL-18 | Bảo trì theo tháng từ 1–120 hoặc một lần nếu bỏ trống chu kỳ. Kỳ đầu là ngày bắt đầu; kỳ sau tính từ lần thực hiện cuối. Nhật ký lấy người thực hiện từ tài khoản, không nhận ID tự khai; không ghi trước ngày kế hoạch hoặc ở tương lai | Q-16: chu kỳ theo chủng loại và điều kiện bảo trì thực tế |
-| IMPL-19 | Kết quả kiểm định lưu nối tiếp, không có API sửa lịch sử. Lịch cần theo dõi lấy bản kiểm định gần nhất theo ngày/ID. Màn hình hiển thị tối đa 100 mốc gần nhất, không gửi email/SMS; kết quả kiểm định không tự suy diễn thành quy tắc vận hành pháp lý | Q-16: chuẩn kiểm định, hiệu chuẩn và xử lý không đạt |
+| IMPL-19 | Kết quả kiểm định lưu nối tiếp, không có API sửa lịch sử. Lịch cần theo dõi lấy bản kiểm định gần nhất theo ngày/ID. Từ V9, màn hình phân trang đầy đủ các mốc trong phạm vi lọc, không gửi email/SMS; kết quả kiểm định không tự suy diễn thành quy tắc vận hành pháp lý | Q-16: chuẩn kiểm định, hiệu chuẩn và xử lý không đạt |
 | IMPL-20 | Kho tập trung, một số dư/loại vật tư. Nhập/cấp phát là bút toán không sửa/xóa, có mã yêu cầu, người thực hiện và số dư sau giao dịch. Cấp phát chọn đúng một khoa hoặc một thiết bị. Khóa dòng số dư và giao dịch nguyên tử chống âm tồn; gửi lại cùng mã và cùng nội dung trả giao dịch cũ; đổi nội dung cùng mã trả 409 | Q-16: nhiều kho, trả hàng, kiểm kê kho, điều chỉnh và quy tắc đơn vị |
 | IMPL-21 | Chỉ ADMIN quản trị vai trò/quyền. ADMIN là vai trò bảo vệ, không sửa bộ quyền qua API. Luôn giữ ít nhất một ADMIN hoạt động. Đổi mật khẩu kiểm tra mật khẩu cũ và thu hồi các phiên khác; danh sách phiên không trả hash/token và chỉ chủ tài khoản được xem/thu hồi | Q-05/Q-09: quy trình cấp quyền chính thức, reset mật khẩu quản trị |
 | IMPL-22 | Các cập nhật danh mục/khoa/nhật ký bảo trì/phiếu duyệt dùng version và trả 409 khi cũ. Phân công trùng đang hoạt động trả 409; có thể kết thúc rồi phân công lại; sự kiện được lưu để giữ truy vết | Q-10/Q-11: phạm vi timeline nhân sự chi tiết |
@@ -50,7 +50,7 @@ Khóa cập nhật tuân theo thứ tự thiết bị → phiếu hoặc kho. Ki
 1. Bản local hiện có vẫn dùng các script Windows, dữ liệu và secret trong `.env.local` bị Git bỏ qua.
 2. `scripts/build-deployment.ps1`: build frontend, kiểm thử PostgreSQL riêng, đóng gói JAR chung UI/API.
 3. Dùng admin chuẩn bị khoa, danh mục và vật tư. Với kho, tạo loại vật tư trước rồi nhập kho để có tồn.
-4. Dùng staff thử đề xuất mua sắm của khoa; dùng manager/admin xử lý phiếu. Manager tự lập phiếu thì cần người khác duyệt, hoặc dùng ADMIN ngoại lệ demo.
+4. Dùng staff đề xuất mua sắm tại khoa, manager thẩm định và director quyết định.
 5. Mở kiểm kê khoa nhỏ, ghi từng dòng rồi đóng. Mở bản ghi chi tiết để xem lịch sử quyết định.
 6. Dùng technician lập/ghi bảo trì và kiểm định. Bảo hành/bảo trì/kiểm định đều chọn thiết bị từ API, không gõ ID.
 
