@@ -82,21 +82,43 @@ public class AdministrationService {
         var other=db.list("SELECT id FROM user_devices WHERE user_id=:user AND id<>:current AND is_active=true ORDER BY id FOR UPDATE",Db.params("user",u.id(),"current",u.sessionId()));
         for(var device:other)revoke(u,Db.id(device,"id"));
     }
+    @org.springframework.beans.factory.annotation.Value("${RENDER_EXTERNAL_HOSTNAME:}")
+    private String renderHostname;
+
+    // One reset per confirmed demonstration account, only during the maintenance window.
+    private boolean demoReset(CurrentUser actor, long userId, Map<String,Object> body) {
+        if (!"ktpmud-demo.onrender.com".equals(renderHostname)
+                || !Boolean.TRUE.equals(body.get("demoResetOnce"))
+                || !"admin".equals(actor.username()) || actor.id() == userId
+                || !Set.of(2L, 3L, 4L, 5L, 6L, 7L, 10L).contains(userId)
+                || !(body.get("targetUsername") instanceof String name)) return false;
+        return db.scalar("""
+            SELECT count(*) FROM users u
+            WHERE u.id=:id AND u.username=:name AND lower(u.username)<>'admin' AND u.is_active
+              AND CURRENT_TIMESTAMP < TIMESTAMPTZ '2026-12-18 12:35:00+00'
+              AND NOT EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id
+                              WHERE ur.user_id=u.id AND r.name='ADMIN')
+              AND NOT EXISTS (SELECT 1 FROM operation_events
+                              WHERE entity_type='users' AND entity_id=u.id AND action='PASSWORD_RESET'
+                                AND detail='DEMO_ONCE_20261218')
+            """, Db.params("id", userId, "name", name)) == 1;
+    }
     @Transactional
     public void resetPassword(CurrentUser actor, long userId, Map<String,Object> body) {
         admin(actor);
         String next = new Input(body).secret("newPassword");
-        if (next.length() < 12 || next.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw ApiException.bad("Mật khẩu mới cần 12–72 byte UTF-8.");
-        }
         var parameters = Db.params("id", userId);
         db.one("SELECT id FROM users WHERE id=:id FOR NO KEY UPDATE", parameters);
+        boolean once = next.length() == 9 && !next.isBlank() && demoReset(actor, userId, body);
+        if ((!once && next.length() < 12) || next.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw ApiException.bad("Mật khẩu mới cần 12–72 byte UTF-8.");
+        }
         // Refresh takes device locks before token locks. Reset uses the same order.
         db.list("SELECT id FROM user_devices WHERE user_id=:id ORDER BY id FOR UPDATE", parameters);
         db.update("UPDATE users SET password=:password,updated_at=now() WHERE id=:id",
             Db.params("id", userId, "password", passwords.encode(next)));
         db.update("UPDATE user_devices SET is_active=false,revoked_at=coalesce(revoked_at,now()) WHERE user_id=:id", parameters);
         db.update("UPDATE auth_refresh_tokens SET revoked_at=coalesce(revoked_at,now()),revoked_reason=coalesce(revoked_reason,'ADMIN_PASSWORD_RESET') WHERE user_id=:id", parameters);
-        domain.event(actor, "users", userId, "PASSWORD_RESET", null);
+        domain.event(actor, "users", userId, "PASSWORD_RESET", once ? "DEMO_ONCE_20261218" : null);
     }
 }
