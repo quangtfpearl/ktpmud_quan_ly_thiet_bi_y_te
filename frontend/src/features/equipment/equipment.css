@@ -1,0 +1,21 @@
+.equipment-title,.equipment-tools,.excel-controls {display:flex;flex-wrap:wrap;align-items:center}
+.equipment-tools,.excel-controls {gap:10px}
+.equipment-switch {display:inline-flex;gap:4px;background:#e5efef;border-radius:10px;padding:4px;margin-bottom:16px}
+.equipment-switch button {background:none;color:#49646a;font-weight:600;padding:9px 16px;border:0;border-radius:7px;cursor:pointer}
+.equipment-switch button[aria-pressed=true] {background:white;color:#096c64;box-shadow:0 1px 4px #133f441c}
+.archive-note {white-space:normal;overflow-wrap:anywhere;display:block;max-width:280px}
+.archive-reason {display:grid;gap:8px;margin-top:16px}
+.button.archive-submit {color:white;background:#b13737}
+.equipment-title ~ .panel .row-actions {flex-wrap:wrap;max-width:270px;row-gap:6px}
+.excel-controls {margin:16px 0}
+.excel-controls label {position:relative;cursor:pointer}
+.excel-controls label:focus-within {outline:2px solid #168579}
+.excel-controls .excel-input {position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.excel-preview {max-height:320px;overflow:auto}
+.excel-preview th {position:sticky;top:0;background:#eff6f6}
+.excel-errors {max-height:165px;overflow:auto;color:#a53535;padding-left:24px}
+.excel-summary {color:#076f64;font-weight:600}
+@media(max-width:600px) {
+ .equipment-tools {gap:8px;width:100%}
+ .equipment-tools .button {padding:10px 12px;flex:auto}
+}

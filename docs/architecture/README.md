@@ -1,5 +1,9 @@
 # Kiến trúc đề xuất và lựa chọn giao diện
 
+Giao diện dùng chung EntitySelect để tìm thiết bị và nhân sự qua API có phân quyền. Backend đã gỡ các tuyến nghiệp vụ tài sản, giữ nguyên bảng lịch sử. StockService xác thực khoa nhận trước khi khóa tồn và phân bổ lô, từ chối cấp mới theo máy.
+
+**Kiến trúc V12.** Trình duyệt chạy ExcelJS trong Web Worker khi người dùng yêu cầu. Tệp gốc ở máy người dùng. Sau xác nhận, frontend gửi dữ liệu JSON qua Gateway đến Spring Boot, ứng dụng dùng một giao dịch PostgreSQL cho cả lô. Khi xuất, frontend phân trang theo cùng bộ lọc và quyền như danh sách. Xem [quy tắc V12](../17-quan-ly-may-va-excel.md).
+
 **Cập nhật Gateway 01/11/2026:** đã thêm container ứng dụng `gateway/`, frontend → Gateway :8081 → backend :8080 → DB. Xem [sơ đồ và IMPL-23–28](../13-api-gateway.md). Backend giữ JWT/phạm vi khoa; mock riêng không có DB. Các sơ đồ/ghi chú hoãn cũ bên dưới là baseline, không thay trạng thái mới. Chưa deploy Gateway online.
 
 **Hiện trạng 01/11/2026:** ứng dụng vẫn là một Spring Boot/JDBC backend và React/TypeScript frontend, phục vụ chung origin khi đóng gói. Đã bổ sung package `care`, `asset`, `stock`, dịch vụ quản trị/catalog cùng frontend `features/workspace`; không tạo microservices/broker/cache. V3 giữ 30 bảng nguồn, thêm chi tiết kiểm kê, ledger kho và sự kiện nghiệp vụ. Token thực tế vẫn qua Bearer/JSON ở bộ nhớ frontend, không dùng cookie. [IMPL-13–22](../12-hoan-thien-nghiep-vu.md) quy định khóa/version và trạng thái. Các đề xuất cookie hoặc cấu trúc tương lai bên dưới thuộc bản chuẩn bị cũ, không mô tả lựa chọn hiện hành. Gateway tiếp tục hoãn.

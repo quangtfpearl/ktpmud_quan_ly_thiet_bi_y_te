@@ -3,6 +3,7 @@ export type Page<T> = { items: T[]; page: number; size: number; totalItems: numb
 export type Named = { id: number; name: string; code?: string };
 export type Catalogs = { deviceTypes: Named[]; units: Named[]; providers: Named[];projects:Named[] };
 export type Equipment = {
+  archivedAt?: string | null; archiveReason?: string | null; archivedBy?: number | null;
   id: number; code: string; title: string; departmentId: number; departmentName: string;
   deviceId: number; deviceName: string; status: string; version: number; openCorrectiveCount: number; commissioningStage?: string | null;
   model?: string | null; serial?: string | null; manufacturer?: string | null; origin?: string | null;

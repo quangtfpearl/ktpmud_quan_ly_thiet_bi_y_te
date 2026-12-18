@@ -61,8 +61,8 @@ public class StockService {
         long category=in.id("supplyCategoryId",true);int quantity=in.quantity("quantity",false);String key=in.text("requestKey",80,true),reference=in.text("reference",255,true);
         Long provider=in.id("providerId",false),department=in.id("departmentId",false),equipment=in.id("equipmentId",false);
         if(kind.equals("receipt")&&(department!=null||equipment!=null))throw ApiException.bad("Phiếu nhập không nhận đích cấp phát.");
-        if(kind.equals("allocate")&&((department==null)==(equipment==null)||provider!=null))throw ApiException.bad("Cấp phát cho đúng một khoa hoặc một thiết bị, không nhập nhà cung cấp.");
-        Map<String,Object> target=equipment==null?null:domain.lockEquipment(u,equipment,true); // equipment before stock; an exact retry may refer to an asset retired since then
+        if(kind.equals("allocate")&&(department==null||equipment!=null||provider!=null))
+            throw ApiException.bad("Chọn khoa nhận vật tư. Phiếu cấp phát không nhận thiết bị hoặc nhà cung cấp.");
         domain.reference("supply_categories",category);domain.reference("providers",provider);domain.reference("departments",department);
         db.update("INSERT INTO supplies_inventory(supply_category_id) VALUES(:id) ON CONFLICT(supply_category_id) DO NOTHING",Db.params("id",category));
         var stock=db.one("SELECT * FROM supplies_inventory WHERE supply_category_id=:id FOR UPDATE",Db.params("id",category));
@@ -82,7 +82,6 @@ public class StockService {
             }
             return r;
         }
-        if(target!=null&&"DA_THANH_LY".equals(target.get("status")))throw ApiException.conflict("Không cấp phát mới cho thiết bị đã thanh lý.");
         long current=Db.id(stock,"quantityInStock"),next=kind.equals("receipt")?current+quantity:current-quantity;
         if(next<0)throw ApiException.conflict("Tồn kho không đủ để cấp phát.");if(next>Integer.MAX_VALUE)throw ApiException.bad("Tồn kho vượt giới hạn.");
         boolean tracked=db.scalar("SELECT count(*) FROM stock_lots WHERE supply_category_id=:category",Db.params("category",category))>0;
@@ -93,7 +92,7 @@ public class StockService {
                 """,Db.params("category",category,"number",lotNumber))>0)
             throw ApiException.conflict("Lô đã thu hồi, không được nhập thêm.");
         Long allocation=null;
-        if(kind.equals("allocate"))allocation=db.insert("INSERT INTO supply_allocations(supply_category_id,department_id,equipment_id,allocated_quantity,allocated_date,allocated_by_user_id) VALUES(:category,:dep,:eq,:quantity,now(),:actor) RETURNING id",Db.params("category",category,"dep",department,"eq",equipment,"quantity",quantity,"actor",u.id()));
+        if(kind.equals("allocate"))allocation=db.insert("INSERT INTO supply_allocations(supply_category_id,department_id,allocated_quantity,allocated_date,allocated_by_user_id) VALUES(:category,:dep,:quantity,now(),:actor) RETURNING id",Db.params("category",category,"dep",department,"quantity",quantity,"actor",u.id()));
         db.update("UPDATE supplies_inventory SET quantity_in_stock=:next,version=version+1 WHERE supply_category_id=:category",Db.params("next",next,"category",category));
         long id=db.insert("INSERT INTO stock_movements(supply_category_id,kind,quantity,balance_after,provider_id,allocation_id,reference,request_key,performed_by_user_id) VALUES(:category,:kind,:quantity,:balance,:provider,:allocation,:reference,:key,:actor) RETURNING id",Db.params("category",category,"kind",type,"quantity",quantity,"balance",next,"provider",provider,"allocation",allocation,"reference",reference,"key",key,"actor",u.id()));
         if(lotNumber!=null) receiveLot(category,id,lotNumber,expiry,quantity);

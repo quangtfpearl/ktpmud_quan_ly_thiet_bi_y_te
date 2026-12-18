@@ -1,6 +1,16 @@
 # Đặc tả yêu cầu hệ thống Quản lý Thiết bị Y tế
 
-Kho vật tư theo lô ghi số lô và hạn dùng khi nhập, cấp theo hạn gần nhất, chặn lô quá hạn và truy vết số lượng đã cấp theo khoa hoặc thiết bị. [Quy tắc vận hành](14-quy-trinh-ban-giao-va-khac-phuc.md)
+## Phạm vi hiện hành từ V12
+
+FR-16, FR-18, FR-19 và FR-20 đã ngừng áp dụng. Gỡ toàn bộ giao diện và API điều chuyển, mua sắm, kiểm kê, thanh lý. Giữ dữ liệu cũ và mã yêu cầu để đối chiếu. Việc nhận thiết bị mới và bàn giao sau sửa chữa vẫn áp dụng.
+
+- FR-29. Người có quyền đọc và ghi thiết bị trong phạm vi quản lý được xóa mềm, xem lại và khôi phục hồ sơ. Lưu lý do, người và thời điểm. Kiểm tra phiên bản, chặn xóa khi còn nghiệp vụ đang xử lý theo [quy tắc chi tiết](17-quan-ly-may-va-excel.md).
+- FR-30. Nhập thêm máy từ Excel sau khi kiểm tra, xem trước và xác nhận. Không ghi đè, không lưu dở một phần.
+- FR-31. Xuất ra .xlsx toàn bộ kết quả theo bộ lọc và quyền đọc, kể cả các trang tiếp theo. Truy cập hồ sơ đã xóa cần thêm quyền ghi.
+
+- FR-32. Dùng một ô để tìm và chọn thiết bị hoặc nhân sự theo phạm vi được cấp. Cho phép chọn bằng chuột hoặc bàn phím và bỏ lựa chọn. Chỉ dùng ID của kết quả đã chọn.
+
+FR-23 chỉ cấp vật tư cho khoa. Phiếu mới bắt buộc có khoa nhận và không được gắn thiết bị nhận. Hệ thống giữ thứ tự ưu tiên lô còn hạn gần nhất, chặn lô quá hạn hoặc thu hồi và bảo toàn lịch sử cấp cũ. [Quy tắc vận hành](14-quy-trinh-ban-giao-va-khac-phuc.md)
 
 **Bổ sung bản triển khai 02/12/2026.** FR-10/11 lưu nghiệm thu độc lập và bàn giao sau sửa. FR-14/15 theo dõi việc khắc phục sau bảo trì hoặc kiểm định không đạt. [Trạng thái, quyền dự thảo và ngoại lệ](14-quy-trinh-ban-giao-va-khac-phuc.md)
 
@@ -91,14 +101,14 @@ Không tự suy ra yêu cầu CRUD/xóa cho mọi bảng. Không áp dụng côn
 | FR-13 | lập kế hoạch và chu kỳ bảo trì; chuẩn bị công việc bảo dưỡng thiết bị | maintenances, equipments, providers | Q-05, Q-10, Q-16 |
 | FR-14 | ghi ngày, người thực hiện và kết quả bảo trì; theo dõi việc đã làm so với kế hoạch | maintenance_logs, maintenances, users | Q-05, Q-10, Q-16 |
 | FR-15 | lưu ngày kiểm định, kỳ tiếp theo và chứng nhận; theo dõi lịch sử an toàn thiết bị | equipment_inspections, equipments | Q-05, Q-10, Q-16 |
-| FR-16 | Lập phiếu và xử lý điều chuyển theo quyền. Chỉ duyệt từ ngày điều chuyển tính theo giờ Việt Nam. Giữ khoa quản lý và lịch sử điều chuyển nhất quán. | equipment_transfers, equipments, departments; trường duyệt cần bổ sung | Q-05, Q-10, Q-16 |
+| FR-16 | **Đã dừng.** Lập phiếu và xử lý điều chuyển theo quyền. Chỉ duyệt từ ngày điều chuyển tính theo giờ Việt Nam. Giữ khoa quản lý và lịch sử điều chuyển nhất quán. | equipment_transfers, equipments, departments; trường duyệt cần bổ sung | Q-05, Q-10, Q-16 |
 | FR-17 | quản lý thông tin dự án và gắn thiết bị; truy vết nguồn mua sắm của tài sản | projects, equipments | Q-05, Q-10, Q-16 |
-| FR-18 | lập và theo dõi phiếu mua sắm; ghi nhận nhu cầu trang bị của khoa | procurement_requests, departments, users; thông tin duyệt cần chốt | Q-05, Q-10, Q-16 |
-| FR-19 | ghi kết quả từng thiết bị trong một đợt kiểm kê; đối chiếu thực tế với hồ sơ | inventories, equipments; cần bổ sung chi tiết kiểm kê D-09 | Q-05, Q-10, Q-16 |
-| FR-20 | lập và kết thúc hồ sơ thanh lý; theo dõi tài sản kết thúc sử dụng và giá trị thu hồi | liquidations, equipments; duyệt và trạng thái đích cần chốt | Q-05, Q-10, Q-16 |
+| FR-18 | **Đã dừng.** lập và theo dõi phiếu mua sắm; ghi nhận nhu cầu trang bị của khoa | procurement_requests, departments, users; thông tin duyệt cần chốt | Q-05, Q-10, Q-16 |
+| FR-19 | **Đã dừng.** ghi kết quả từng thiết bị trong một đợt kiểm kê; đối chiếu thực tế với hồ sơ | inventories, equipments; cần bổ sung chi tiết kiểm kê D-09 | Q-05, Q-10, Q-16 |
+| FR-20 | **Đã dừng.** lập và kết thúc hồ sơ thanh lý; theo dõi tài sản kết thúc sử dụng và giá trị thu hồi | liquidations, equipments; duyệt và trạng thái đích cần chốt | Q-05, Q-10, Q-16 |
 | FR-21 | quản lý mã vật tư và đơn vị tính; nhận diện thống nhất vật tư hoặc phụ tùng | supply_categories, units | Q-05, Q-10, Q-16 |
 | FR-22 | ghi nhận nguồn tăng tồn và mức tối thiểu; đối chiếu tồn kho và phát hiện thiếu vật tư | supplies_inventory, supply_categories; cần mô hình nhập/ledger D-10 | Q-05, Q-10, Q-16 |
-| FR-23 | cấp vật tư cho khoa hoặc thiết bị; theo dõi sử dụng mà không làm âm tồn | supply_allocations, supplies_inventory, supply_categories, departments, equipments | Q-05, Q-10, Q-16 |
+| FR-23 | Cấp vật tư theo khoa, kiểm tra số lượng khả dụng và truy vết lô | supply_allocations, supplies_inventory, supply_categories, departments | Q-05, Q-10, Q-16 |
 | FR-24 | quản lý thông tin nhà cung cấp và nhóm thiết bị phục vụ; chọn đối tác phù hợp với thiết bị | providers, provider_categories, equipment_categories | Q-05, Q-10, Q-16 |
 | FR-25 | tạo và chỉnh nhóm, chủng loại và đơn vị; bổ sung dữ liệu cho hồ sơ mà không phải sửa seed | equipment_categories, devices, units | Q-05, Q-10, Q-16 |
 | FR-26 | xem và thu hồi phiên thuộc tài khoản; kiểm soát thiết bị còn được truy cập | user_devices, auth_refresh_tokens, users | Q-05, Q-10, Q-16, Q-09 |

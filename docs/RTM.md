@@ -1,5 +1,18 @@
 # Ma trận truy vết yêu cầu dự thảo
 
+## Các luồng áp dụng từ V12
+
+| Yêu cầu | Story / ca | UI và API | Bằng chứng trong mã |
+|---|---|---|---|
+| FR-29 | US-30, TC-59/60 | EquipmentPage, ArchiveDialog, POST archive/restore | EquipmentService, V12, archivePreservesHistoryAndRestoresOnlyWithCurrentVersion, archiveRejectsActiveRepairs |
+| FR-30 | US-31, TC-61/62 | ExcelActions, POST /equipments/import | EquipmentService.importRows, workbookImportIsAtomicAndUsesNormalCommissioning |
+| FR-31 | US-32, TC-63/64 | ExcelActions, GET /equipments | equipmentWorkbook, [Edge](../frontend/tests/e2e/workspace.spec.js), enforcesDepartmentScopeOnListsDetailsAndHistory |
+| FR-32 | US-33, TC-65/66 | EntitySelect, GET /equipments, GET /administration/people | [Tìm thiết bị, chọn nhân sự và xóa lựa chọn](../frontend/tests/e2e/workspace.spec.js) |
+| FR-23 | US-24, TC-47/48 | Cấp cho khoa, POST /stock/allocate | issuesEarliestValidLotsAndTracesToReceivingWard, stockRejectsChangedIdempotencyPayloadAndInvalidTargetsWithoutChangingBalance |
+| FR-16/18/19/20 đã dừng | US-17/19/20/21 | Gỡ giao diện và API nghiệp vụ tài sản | removedAssetWorkflowsDoNotExposeRoutesOrPermissions |
+
+[Kiểm thử PostgreSQL](../backend/src/test/java/vn/edu/qltbyt/BackendIntegrationTest.java). FR-16/18/19/20 và US-17/19/20/21 về điều chuyển, mua sắm, kiểm kê, thanh lý đã dừng theo thay đổi phạm vi. Các dòng lịch sử liên quan bên dưới không còn dùng để chấm bản V12. Ca removedAssetWorkflowsDoNotExposeRoutesOrPermissions kiểm tra việc gỡ bỏ.
+
 Kiểm chứng bổ sung cho kho theo lô gồm `issuesEarliestValidLotsAndTracesToReceivingWard` trên PostgreSQL và kịch bản nhập, cấp, tra cứu lô trong `frontend/tests/e2e/workspace.spec.js`.
 
 | Luồng bổ sung 02/12/2026 | Bằng chứng trong BackendIntegrationTest |
@@ -84,7 +97,7 @@ Giao diện đợt đầu được truy vết theo [bảng màn hình](10-fronte
 | BR-05 | UR-02 | FR-20 | US-21 | UC-21 | asset | liquidations, equipments; duyệt và trạng thái đích cần chốt | TC-41, TC-42 | Phạm vi đích; thiết kế dự thảo; chưa chạy |
 | BR-06 | UR-05 | FR-21 | US-22 | UC-22 | supply | supply_categories, units | TC-43, TC-44 | Phạm vi đích; thiết kế dự thảo; chưa chạy |
 | BR-06 | UR-05 | FR-22 | US-23 | UC-23 | supply | supplies_inventory, supply_categories; cần mô hình nhập/ledger D-10 | TC-45, TC-46 | Phạm vi đích; thiết kế dự thảo; chưa chạy |
-| BR-06 | UR-05 | FR-23 | US-24 | UC-24 | supply | supply_allocations, supplies_inventory, supply_categories, departments, equipments | TC-47, TC-48 | Phạm vi đích; thiết kế dự thảo; chưa chạy |
+| BR-06 | UR-05 | FR-23 | US-24 | UC-24 | supply | supply_allocations, supplies_inventory, supply_categories, departments | TC-47, TC-48 | Phạm vi đích; thiết kế dự thảo; chưa chạy |
 | BR-01 | UR-02 | FR-24 | US-25 | UC-25 | catalog | providers, provider_categories, equipment_categories | TC-49, TC-50 | Phạm vi đích; thiết kế dự thảo; chưa chạy |
 | BR-01 | UR-02 | FR-25 | US-26 | UC-26 | catalog | equipment_categories, devices, units | TC-51, TC-52 | Phạm vi đích; thiết kế dự thảo; chưa chạy |
 | BR-03 | UR-01, UR-02, UR-03, UR-04, UR-05 | FR-26 | US-27 | UC-27 | identity | user_devices, auth_refresh_tokens, users | TC-53, TC-54 | Phạm vi đích; thiết kế dự thảo; chưa chạy |

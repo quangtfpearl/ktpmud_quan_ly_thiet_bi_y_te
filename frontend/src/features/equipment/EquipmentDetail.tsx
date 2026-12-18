@@ -20,8 +20,9 @@ export function EquipmentDetail({ id, user, onSaved, onClose, onReport, canAssig
   const e = data?.equipment;
   return <><Modal title={e?.title || 'Hồ sơ thiết bị'} subtitle={e ? `${e.code} · ${e.departmentName}` : 'Thông tin và lịch sử sửa chữa'} onClose={onClose} wide>
     <div className="modal-body"><ErrorNotice error={error}/>{error ? <button className="button secondary" onClick={() => setAttempt(n => n + 1)}>Thử lại</button> : !data ? <Loading/> : <>
-      <div className="detail-top"><Badge status={data.equipment.status}/>{onReport && (!e?.commissioningStage||e.commissioningStage==='DA_NHAN') && e?.status !== 'DA_THANH_LY' && <button className="button secondary compact" onClick={() => onReport(data.equipment)}><Icon name="alert" size={16}/>Báo hỏng</button>}</div>
-      {data.equipment.status==='TAM_NGUNG' && <p className="notice inspection-hold">Kiểm định không đạt. Cần kiểm định lại đạt và đóng việc khắc phục trước khi sử dụng hoặc điều chuyển.</p>}
+      {e?.archivedAt && <p className="notice info">Đã xóa ngày {date(e.archivedAt)} · {e.archiveReason}</p>}
+      <div className="detail-top"><Badge status={data.equipment.status}/>{!e?.archivedAt && onReport && (!e?.commissioningStage||e.commissioningStage==='DA_NHAN') && e?.status !== 'DA_THANH_LY' && <button className="button secondary compact" onClick={() => onReport(data.equipment)}><Icon name="alert" size={16}/>Báo hỏng</button>}</div>
+      {data.equipment.status==='TAM_NGUNG' && <p className="notice inspection-hold">Kiểm định không đạt. Cần kiểm định lại đạt và đóng việc khắc phục trước khi đưa máy trở lại sử dụng.</p>}
       {data.equipment.openCorrectiveCount>0 && <p className="notice info">Thiết bị có {data.equipment.openCorrectiveCount} việc khắc phục đang mở. Xem mục Thiết bị cần khắc phục trong phần Kỹ thuật.</p>}
       <dl className="detail-grid">{[
         ['Loại thiết bị', e?.deviceName], ['Model', text(e?.model)], ['Số serial', text(e?.serial)], ['Hãng sản xuất', text(e?.manufacturer)],
@@ -32,5 +33,5 @@ export function EquipmentDetail({ id, user, onSaved, onClose, onReport, canAssig
       <h3 className="section-title">Lịch sử sự cố & sửa chữa <span>{data.history.requests.length}</span></h3>
       {data.history.requests.length === 0 ? <Empty title="Chưa ghi nhận sự cố" detail="Các yêu cầu sửa chữa sẽ xuất hiện tại đây."/> : <div className="timeline">{data.history.requests.map(r => <article key={r.id}><span className="timeline-dot"/><div className="timeline-head"><strong>Yêu cầu #{r.id}</strong><Badge status={r.status}/></div><time>{date(r.requestDate)} · Người báo #{r.requestedByUserId}</time><p>{r.issueDescription}</p>{data.history.repairs.filter(x => x.repairRequestId === r.id).map(x => <RepairAttempt key={x.id} attempt={x}/>)}</article>)}</div>}
     </>}</div>
-  </Modal>{assignees&&<Assignees id={id} onClose={()=>setAssignees(false)} canEdit={canAssign&&e?.status!=='DA_THANH_LY'}/>}</>;
+  </Modal>{assignees&&<Assignees id={id} onClose={()=>setAssignees(false)} canEdit={!e?.archivedAt&&canAssign&&e?.status!=='DA_THANH_LY'}/>}</>;
 }

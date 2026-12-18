@@ -11,57 +11,6 @@ servers:
 security:
 - bearerAuth: []
 paths:
-  /api/v1/equipments/status-by-department:
-    get:
-      tags: [equipment-controller]
-      operationId: statusByDepartment
-      summary: Số thiết bị chưa thanh lý theo khoa, loại và trạng thái hiện tại
-      responses:
-        '200':
-          description: Mỗi khoa trống có một dòng với loại máy null và bốn số đếm bằng 0.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [rows]
-                properties:
-                  rows:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        departmentId: {type: integer}
-                        departmentName: {type: string}
-                        deviceId: {type: integer, nullable: true}
-                        deviceName: {type: string, nullable: true}
-                        inUse: {type: integer, minimum: 0}
-                        unused: {type: integer, minimum: 0}
-                        broken: {type: integer, minimum: 0}
-                        maintenance: {type: integer, minimum: 0}
-        '401': {description: Cần đăng nhập}
-        '403': {description: Thiếu quyền EQUIPMENT_READ}
-  /api/v1/assets/procurements/overview:
-    get:
-      tags: [asset-controller]
-      operationId: procurementOverview
-      summary: Dự toán chờ duyệt theo khoa và danh sách đề xuất trong phạm vi tài khoản
-      parameters:
-      - {name: departmentId, in: query, schema: {type: integer, format: int64}}
-      - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
-      - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 10}}
-      - {name: noWorking, in: query, description: Chỉ lọc danh sách phiếu đã ghi loại máy và khoa chưa có máy cùng loại đang sử dụng, schema: {type: boolean, default: false}}
-      responses:
-        '200':
-          description: departments chứa số phiếu và tổng dự toán theo khoa. tickets là trang đề xuất kèm số máy cùng loại đang sử dụng và hỏng hoặc bảo trì của khoa.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [departments, tickets]
-                properties:
-                  departments: {type: array, items: {type: object}}
-                  tickets: {type: object}
-        '403': {description: Thiếu quyền EQUIPMENT_READ hoặc ASSET_MANAGE}
   /api/v1/stock/balances/{category}/threshold:
     put:
       tags:
@@ -236,35 +185,6 @@ paths:
                 type: object
                 additionalProperties:
                   type: object
-  /api/v1/assets/inventories/{id}/items/{item}:
-    put:
-      tags:
-      - asset-controller
-      operationId: check
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      - name: item
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties:
-                type: object
-        required: true
-      responses:
-        "204":
-          description: No Content
   /api/v1/administration/roles/{id}:
     put:
       tags:
@@ -569,6 +489,52 @@ paths:
                 type: object
                 additionalProperties:
                   type: object
+  /api/v1/stock/lots/{id}/recall:
+    post:
+      tags:
+      - stock-controller
+      operationId: recall
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v1/stock/lot-trace/{id}/reconcile:
+    post:
+      tags:
+      - stock-controller
+      operationId: reconcile
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "204":
+          description: No Content
   /api/v1/repair-requests:
     get:
       tags:
@@ -756,6 +722,12 @@ paths:
         required: false
         schema:
           type: string
+      - name: archived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
       - name: page
         in: query
         required: false
@@ -796,6 +768,80 @@ paths:
                 type: object
                 additionalProperties:
                   type: object
+  /api/v1/equipments/{id}/usage:
+    post:
+      tags:
+      - equipment-controller
+      operationId: usage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v1/equipments/{id}/restore:
+    post:
+      tags:
+      - equipment-controller
+      operationId: restore
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RestoreInput"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v1/equipments/{id}/commissioning/{action}:
+    post:
+      tags:
+      - equipment-controller
+      operationId: commission
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+        required: true
+      responses:
+        "204":
+          description: No Content
   /api/v1/equipments/{id}/assignees:
     get:
       tags:
@@ -843,6 +889,50 @@ paths:
       responses:
         "204":
           description: No Content
+  /api/v1/equipments/{id}/archive:
+    post:
+      tags:
+      - equipment-controller
+      operationId: archive
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArchiveInput"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v1/equipments/import:
+    post:
+      tags:
+      - equipment-controller
+      operationId: importRows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Batch"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: integer
+                  format: int32
   /api/v1/departments:
     get:
       tags:
@@ -1093,167 +1183,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/TokenResponse"
       security: []
-  /api/v1/assets/{kind}:
-    get:
-      tags:
-      - asset-controller
-      operationId: list_6
-      parameters:
-      - name: kind
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          format: int32
-          default: 0
-      - name: size
-        in: query
-        required: false
-        schema:
-          type: integer
-          format: int32
-          default: 20
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/PageResultMapStringObject"
-    post:
-      tags:
-      - asset-controller
-      operationId: create_5
-      parameters:
-      - name: kind
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties:
-                type: object
-        required: true
-      responses:
-        "201":
-          description: Created
-          content:
-            '*/*':
-              schema:
-                type: object
-                additionalProperties:
-                  type: object
-  /api/v1/assets/{kind}/{id}/{action}:
-    post:
-      tags:
-      - asset-controller
-      operationId: decide
-      parameters:
-      - name: kind
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      - name: action
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties:
-                type: object
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                type: object
-                additionalProperties:
-                  type: object
-  /api/v1/assets/transfers/{id}/{action}:
-    post:
-      tags:
-      - asset-controller
-      operationId: receiveTransfer
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      - name: action
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties:
-                type: object
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                type: object
-                additionalProperties:
-                  type: object
-  /api/v1/assets/inventories/{id}/close:
-    post:
-      tags:
-      - asset-controller
-      operationId: close
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties:
-                type: object
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                type: object
-                additionalProperties:
-                  type: object
   /api/v1/administration/roles:
     get:
       tags:
@@ -1295,7 +1224,7 @@ paths:
     get:
       tags:
       - catalog-management-controller
-      operationId: list_7
+      operationId: list_6
       parameters:
       - name: kind
         in: path
@@ -1331,7 +1260,7 @@ paths:
     post:
       tags:
       - catalog-management-controller
-      operationId: create_6
+      operationId: create_5
       parameters:
       - name: kind
         in: path
@@ -1401,6 +1330,27 @@ paths:
                 type: object
                 additionalProperties:
                   type: object
+  /api/v1/equipments/{id}/lifecycle:
+    get:
+      tags:
+      - equipment-controller
+      operationId: lifecycle
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
   /api/v1/equipments/{id}/history:
     get:
       tags:
@@ -1424,6 +1374,44 @@ paths:
                 type: object
                 additionalProperties:
                   type: object
+  /api/v1/equipments/status-by-department:
+    get:
+      tags:
+      - equipment-controller
+      operationId: statusByDepartment
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/v1/equipments/performance:
+    get:
+      tags:
+      - equipment-controller
+      operationId: performance
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 30
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type: object
   /api/v1/catalogs:
     get:
       tags:
@@ -1475,18 +1463,46 @@ paths:
     get:
       tags:
       - care-controller
-      operationId: due
+      operationId: schedule
+      parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: period
+        in: query
+        required: false
+        schema:
+          type: string
+          default: all
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
       responses:
         "200":
           description: OK
           content:
             '*/*':
               schema:
-                type: array
-                items:
-                  type: object
-                  additionalProperties:
+                oneOf:
+                - type: array
+                  items:
                     type: object
+                    additionalProperties:
+                      type: object
+                - $ref: "#/components/schemas/PageResultMapStringObject"
   /api/v1/care/corrective-actions:
     get:
       tags:
@@ -1534,93 +1550,6 @@ paths:
                 type: object
                 additionalProperties:
                   type: object
-  /api/v1/assets/{kind}/{id}:
-    get:
-      tags:
-      - asset-controller
-      operationId: get_2
-      parameters:
-      - name: kind
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                type: object
-                additionalProperties:
-                  type: object
-  /api/v1/assets/{kind}/{id}/events:
-    get:
-      tags:
-      - asset-controller
-      operationId: events
-      parameters:
-      - name: kind
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                type: array
-                items:
-                  type: object
-                  additionalProperties:
-                    type: object
-  /api/v1/assets/inventories/{id}/items:
-    get:
-      tags:
-      - asset-controller
-      operationId: items
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          format: int32
-          default: 0
-      - name: size
-        in: query
-        required: false
-        schema:
-          type: integer
-          format: int32
-          default: 20
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/PageResultMapStringObject"
   /api/v1/administration/sessions:
     get:
       tags:
@@ -1685,6 +1614,20 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/PageResultMapStringObject"
+  /api/v1/administration/overview:
+    get:
+      tags:
+      - administration-controller
+      operationId: overview
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
   /api/v1/administration/accounts:
     get:
       tags:
@@ -1970,6 +1913,19 @@ components:
         completedAt:
           type: string
           format: date-time
+        nextStep:
+          type: string
+        followUpDate:
+          type: string
+          format: date
+    RestoreInput:
+      required:
+      - version
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
     Assignment:
       required:
       - relationType
@@ -1983,6 +1939,30 @@ components:
           maxLength: 255
           minLength: 0
           type: string
+    ArchiveInput:
+      required:
+      - reason
+      - version
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+        reason:
+          maxLength: 255
+          minLength: 0
+          type: string
+    Batch:
+      required:
+      - rows
+      type: object
+      properties:
+        rows:
+          maxItems: 500
+          minItems: 0
+          type: array
+          items:
+            $ref: "#/components/schemas/EquipmentInput"
     Membership:
       required:
       - startedOn

@@ -58,7 +58,7 @@ export function RepairDetail({ id, user, onClose, onChanged, notify }: { id: num
           </div>
           {process && <button className="button primary" disabled={busy} onClick={accept}>Tiếp tục sửa chữa</button>}
         </div>}
-        {data.status==='KHONG_THE_SUA' && <p className="notice info">Đã kết thúc xử lý kỹ thuật. Máy vẫn hỏng. Nếu cần thanh lý, quản lý lập phiếu riêng.</p>}
+        {data.status==='KHONG_THE_SUA' && <p className="notice info">Đã kết thúc xử lý kỹ thuật. Máy vẫn hỏng. Quản lý có thể lưu hồ sơ vào mục Đã xóa khi ngừng sử dụng máy.</p>}
         {data.status === 'DANG_SUA' && process && assigned && <form onSubmit={complete} className="completion-form">
           <h3>Ghi nhận kết quả sửa chữa</h3>
           <div className="form-grid">
@@ -72,14 +72,14 @@ export function RepairDetail({ id, user, onClose, onChanged, notify }: { id: num
                 <option value="CHO_TIEP_TUC">Chờ xử lý tiếp</option>
                 <option value="CHO_LINH_KIEN">Chờ linh kiện</option>
                 <option value="CHO_DON_VI_NGOAI">Chờ đơn vị bên ngoài</option>
-                <option value="KHONG_THE_SUA">Không thể sửa, đề nghị thanh lý</option>
+                <option value="KHONG_THE_SUA">Không thể sửa</option>
               </select></label>
               {!terminal && <label>Ngày hẹn xử lý *<input type="date" name="followUpDate" required min={vietnamToday()}/></label>}
             </>}
           </div>
           <label>{terminal ? 'Lý do không thể sửa' : 'Nội dung thực hiện'} *<textarea name="repairDetails" required maxLength={500} rows={3} placeholder="Ghi rõ hạng mục kiểm tra, sửa chữa và kết quả…"/></label>
           <p className="form-hint">{outcome==='PHUC_HOI' ? 'Thiết bị phục hồi cần nghiệm thu và bàn giao cho khoa trước khi sử dụng lại.' :
-            terminal ? 'Phiếu sẽ kết thúc. Máy vẫn hỏng và chưa được thanh lý.' : 'Phiếu vẫn mở. Kỹ thuật viên có thể tiếp tục trên cùng phiếu khi đến hẹn.'}</p>
+            terminal ? 'Phiếu sẽ kết thúc. Máy được giữ ở trạng thái hỏng.' : 'Phiếu vẫn mở. Kỹ thuật viên có thể tiếp tục trên cùng phiếu khi đến hẹn.'}</p>
           <button className="button primary" disabled={busy}>{busy ? 'Đang lưu…' : outcome==='PHUC_HOI' ? 'Hoàn tất sửa chữa' : terminal ? 'Kết thúc phiếu' : 'Lưu lịch hẹn'}</button>
         </form>}
         {data.status === 'DANG_SUA' && (!process || !assigned) && <div className="notice info">Kỹ thuật viên đã tiếp nhận đang xử lý yêu cầu. Chỉ kỹ thuật viên đã tiếp nhận được ghi kết quả.</div>}

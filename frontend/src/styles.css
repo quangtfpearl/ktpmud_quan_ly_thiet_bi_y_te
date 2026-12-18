@@ -44,5 +44,3 @@ label{display:block;font-size:12px;color:#4c676f;font-weight:500;line-height:1.5
 .system-links a {padding:22px;color:#12373d;text-decoration:none;display:grid;gap:8px}
 .system-links a:hover {border-color:#207b71}
 .system-links span {color:#526d71;font-size:14px}
-.director-links {display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
-.director-links a {text-decoration:none}

@@ -1,5 +1,7 @@
 # Quản lý Thiết bị Y tế
 
+**Bản local V12** · [Hồ sơ đã xóa, khôi phục và nhập/xuất Excel](docs/17-quan-ly-may-va-excel.md) · [Quyền theo vai trò](docs/15-phan-quyen-va-phe-duyet.md). Đã gỡ toàn bộ mục Nghiệp vụ tài sản. Phiếu cấp vật tư mới chỉ cấp cho khoa. Dùng chung một ô tìm và chọn thiết bị hoặc nhân sự. Các mô tả phiên bản trước bên dưới là lịch sử.
+
 **API Gateway:** đã thêm dịch vụ độc lập tại **http://127.0.0.1:8081/**, chuyển UI/API tới backend 8080. [Chạy và cấu hình Gateway](gateway/README.md), [kiến trúc và yêu cầu](docs/13-api-gateway.md), [kiểm chứng](docs/testing/gateway.md). Bản online cũ chưa thay đổi.
 
 Dự án đồ án môn học. Phạm vi đích: 7 phân hệ theo hai tài liệu Word nguồn. Bản 0.2 ngày 01/11/2026 bổ sung backend và giao diện quản trị, danh mục, khoa phòng, bảo hành/bảo trì/kiểm định, điều chuyển, mua sắm, kiểm kê, thanh lý và kho. Các quy tắc mới là mặc định triển khai cần nhóm review, chưa phải nghiệm thu môn học/bệnh viện.

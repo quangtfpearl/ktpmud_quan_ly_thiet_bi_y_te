@@ -15,6 +15,7 @@ public class DomainSupport {
     public Map<String,Object> lockEquipment(CurrentUser u,long id,boolean retiredAllowed) {
         u.require("EQUIPMENT_READ");
         var e=db.one("SELECT e.* FROM equipments e WHERE e.id=:id AND "+scope.equipmentPredicate(u,"e")+" FOR UPDATE OF e",Db.params("id",id,"scopeUser",u.id()));
+        if(e.get("archivedAt")!=null)throw ApiException.conflict("Máy đã xóa. Hãy khôi phục hồ sơ trước khi thao tác.");
         if(!retiredAllowed&&"DA_THANH_LY".equals(e.get("status")))throw ApiException.conflict("Thiết bị đã thanh lý.");
         return e;
     }

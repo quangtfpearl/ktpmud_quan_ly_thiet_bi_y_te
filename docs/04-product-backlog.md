@@ -1,5 +1,37 @@
 # Product Backlog và tiêu chí nghiệm thu
 
+## Phạm vi V12
+
+US-17, US-19, US-20 và US-21 ngừng áp dụng. Các mô tả điều chuyển, mua sắm, kiểm kê và thanh lý bên dưới chỉ để đối chiếu lịch sử.
+
+### US-30. Xem lại máy đã ngừng sử dụng
+
+Quản lý cần loại máy khỏi danh sách theo dõi mà vẫn tra được lịch sử.
+
+- TC-59. Khi quản lý có quyền ghi chọn máy không vướng nghiệp vụ, nhập lý do và xác nhận, máy xuất hiện ở Đã xóa. Khi khôi phục đúng phiên bản, máy trở lại danh sách với lịch sử cũ.
+- TC-60. Khi nhân viên khoa yêu cầu xóa, hệ thống từ chối. Khi có phiếu sửa đang mở hoặc phiên bản cũ, hệ thống báo xung đột và giữ nguyên máy.
+
+### US-31. Nhập danh sách máy
+
+Quản lý cần thêm nhiều máy cùng lúc để giảm nhập liệu lặp.
+
+- TC-61. Khi người có quyền chọn tệp đúng mẫu và xác nhận, mỗi hàng tạo một máy chờ nghiệm thu.
+- TC-62. Khi thiếu quyền, sai danh mục, sai định dạng hay mã trùng, không lưu bất kỳ dòng nào trong lô.
+
+### US-32. Xuất danh sách theo phạm vi
+
+Người đọc hồ sơ cần bảng Excel để đối chiếu danh sách máy của khoa.
+
+- TC-63. Khi danh sách lọc có nhiều trang, tệp xuất gồm tất cả dòng phù hợp trong phạm vi đọc.
+- TC-64. Khi nhân viên xuất, tệp không chứa máy ngoài khoa được giao hoặc hồ sơ đã xóa. Khi danh sách trống, nút xuất bị vô hiệu hóa.
+
+### US-33. Tìm và chọn trong một ô
+
+Người lập phiếu hoặc lọc danh sách cần tìm nhanh thiết bị và nhân sự theo tên, mã máy hoặc tài khoản.
+
+- TC-65. Khi có quyền truy cập và nhập từ khóa, người dùng chọn kết quả bằng chuột hoặc phím mũi tên và Enter. Hệ thống dùng đúng ID đã chọn trong phạm vi được cấp.
+- TC-66. Khi xóa lựa chọn hoặc nhập từ khóa không có kết quả, ô không giữ ID cũ. Không thể gửi biểu mẫu còn thiếu trường bắt buộc.
+
 **Cập nhật 01/11/2026:** US-13–US-29 đã được đưa vào mã/API/UI theo [IMPL-13–22](12-hoan-thien-nghiep-vu.md). Giữ nguyên ID và các AC Given–When–Then. Việc có mã không tự xác nhận mọi TC hoặc quy tắc nghiệp vụ; xem [bằng chứng kiểm thử và giới hạn](testing/nghiep-vu-0.2.md), [RTM cập nhật](RTM.md#bằng-chứng-triển-khai-bản-02). Không thay các câu hỏi mở bằng giả định đã duyệt.
 
 Cập nhật 18/10: phạm vi đích đủ 7 phân hệ đã được người dùng chọn; US-01–US-12 là đợt demo đầu, US-13–US-29 cho các đợt tiếp theo, không phải phần tùy chọn cắt bỏ. Lịch Sprint 2/3 ghi ở Story cũ chỉ còn nhóm công việc tham chiếu, không là lịch hiện hành. Chưa ước lượng hoặc nhận vào Sprint thực tế. Mọi vai trò/phạm vi khoa và quy tắc chuyển trạng thái bên dưới cần chốt Q-05/Q-07. Các điều kiện là hợp đồng đề xuất để review, không phải quy tắc nghiệp vụ đã khảo sát.
@@ -428,22 +460,22 @@ Scenario: TC-46 Nhập và theo dõi tồn kho bị từ chối
   Then từ chối hoặc chống lặp theo hợp đồng, không tăng tồn hai lần
 ```
 
-## US-24 Cấp phát và thay thế vật tư
+## US-24 Cấp phát vật tư theo khoa
 
 Khi thủ kho cấp vật tư theo lô, hệ thống phân bổ từ lô còn hạn gần nhất. Nếu số lượng còn hạn không đủ, toàn bộ phiếu bị từ chối. Người có quyền đọc kho tra cứu được số lượng từ mỗi lô theo chứng từ và nơi nhận.
 
-Là nhân viên kho có quyền, tôi muốn cấp vật tư cho khoa hoặc thiết bị để theo dõi sử dụng mà không làm âm tồn. FR-23; UC-24; thuộc phạm vi đích, đợt sau demo đầu; chưa có lịch cam kết. Nghiệp vụ/quyền và schema bổ sung là đề xuất cần Q-05/Q-10/Q-16, cùng Q-09 cho phiên xác thực.
+Là nhân viên kho có quyền, tôi muốn cấp vật tư theo khoa để đối chiếu số lượng và nơi nhận với từng lô. FR-23, UC-24.
 
 ```gherkin
-Scenario: TC-47 Cấp phát và thay thế vật tư hợp lệ
-  Given người dùng có quyền và đích cấp hợp lệ, số lượng dương và tồn đủ
+Scenario: TC-47 Cấp phát vật tư theo khoa hợp lệ
+  Given người dùng có quyền và khoa nhận hợp lệ, số lượng dương và tồn đủ
   When cấp phát vật tư trong một giao dịch
-  Then lưu phiếu và giảm tồn đúng; đọc lại nơi nhận hoặc thiết bị thay thế
+  Then lưu phiếu, giảm tồn đúng và tra được khoa nhận theo lô
 
-Scenario: TC-48 Cấp phát và thay thế vật tư bị từ chối
-  Given hai yêu cầu cạnh tranh khiến tổng cấp vượt tồn
+Scenario: TC-48 Cấp phát vật tư theo khoa bị từ chối
+  Given thiếu khoa nhận, có thiết bị nhận, thiếu quyền hoặc tổng lượng cấp vượt tồn
   When cấp phát vật tư trong một giao dịch
-  Then không tạo tồn âm hoặc phiếu/ledger không khớp; trả lỗi phù hợp
+  Then từ chối phiếu và giữ nguyên số dư, lô và sổ kho
 ```
 
 ## US-25 Nhà cung cấp và lĩnh vực

@@ -1,5 +1,7 @@
 # Kế hoạch Sprint và công việc
 
+**Thay đổi 17/12/2026.** Phạm vi V12 chuyển mua sắm, thanh lý, điều chuyển và kiểm kê sang lịch sử. Bổ sung US-30–33. Kiểm tra phiếu chỉ cấp theo khoa và ô tìm chọn dùng chung. Kiểm tra migration, thao tác xóa, khôi phục, nhập và xuất trên PostgreSQL, Edge. Trước khi nộp cần thay các kịch bản nghiệp vụ tài sản trong báo cáo và video bằng quản lý hồ sơ máy, đối chiếu lại số liệu. Xem [bản V12](17-quan-ly-may-va-excel.md).
+
 Đợt 02/12/2026 tập trung vào sửa chữa, khắc phục kết quả không đạt và giao nhận điều chuyển. Công việc tiếp theo về mượn máy và quản lý lô cần xác nhận tại cơ sở. [Luồng nghiệp vụ và câu hỏi khảo sát](14-quy-trinh-ban-giao-va-khac-phuc.md)
 
 **Gateway 01/11/2026:** theo yêu cầu tiếp theo đã triển khai phần khung/routing/mock của T01-10; thêm module vào kiểm thử/đóng gói và CI. Xem [Gateway](13-api-gateway.md). Chưa chạy CI trên GitHub, chưa deploy Gateway; T01-10 không tự đóng phần nghiệm thu các thành phần khác của môn học.

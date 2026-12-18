@@ -29,9 +29,9 @@ export function Lifecycle({equipment:e,user,onSaved}:{equipment:Equipment;user:U
   if(!data) return error ? <ErrorNotice error={error}/> : <Loading/>;
   const canManage=user.permissions.includes('ASSET_MANAGE');
   const canReceive=data.member && user.permissions.includes('ASSET_RECEIVE');
-  const reviewable=data.stage==='CHO_NGHIEM_THU'||data.stage==='CAN_BO_SUNG';
-  const receiving=data.stage==='CHO_BAN_GIAO';
-  const available=e.status==='DANG_SU_DUNG';
+  const reviewable=!e.archivedAt && (data.stage==='CHO_NGHIEM_THU'||data.stage==='CAN_BO_SUNG');
+  const receiving=!e.archivedAt && data.stage==='CHO_BAN_GIAO';
+  const available=!e.archivedAt && e.status==='DANG_SU_DUNG';
   async function submit(event:FormEvent<HTMLFormElement>,action:string) {
     event.preventDefault();
     const form=new FormData(event.currentTarget);

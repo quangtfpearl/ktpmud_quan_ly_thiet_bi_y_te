@@ -45,7 +45,7 @@ export function EquipmentForm({ equipment, departments, catalogs, onClose, onSav
       <label>Giá trị hiện tại (VNĐ)<input name="presentValue" type="number" min="0" max="9999999999999.99" step="0.01" defaultValue={equipment?.presentValue??''}/></label>
       <label>Phân loại rủi ro<select name="riskLevel" defaultValue={equipment?.riskLevel ?? ''}><option value="">Chưa phân loại</option>{['A','B','C','D'].map(r => <option key={r} value={`LOAI_${r}`}>Loại {r}</option>)}</select></label>
       <label>Giá nhập (VNĐ)<input name="importPrice" type="number" min="0" max="9999999999999.99" step="0.01" defaultValue={equipment?.importPrice ?? ''}/></label>
-    </div>{equipment && <p className="form-hint">Mã thiết bị được giữ cố định. Chuyển khoa qua mục Nghiệp vụ tài sản → Điều chuyển.</p>}</div>
+    </div>{equipment && <p className="form-hint">Mã thiết bị và khoa phụ trách được giữ cố định sau khi lưu hồ sơ.</p>}</div>
       <div className="modal-actions"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Hủy</button><button className="button primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu hồ sơ'}</button></div>
     </form>
   </Modal>;

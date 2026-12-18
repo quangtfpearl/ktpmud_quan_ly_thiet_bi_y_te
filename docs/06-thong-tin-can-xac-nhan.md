@@ -1,5 +1,7 @@
 # Thông tin và quyết định cần xác nhận
 
+**Quyết định 17/12/2026.** Người dùng xác nhận bỏ cả đề xuất mua sắm và quy trình thanh lý, yêu cầu xóa mềm, xem lại và đọc/xuất Excel. [Bản V12](17-quan-ly-may-va-excel.md) thay thế mô tả thẩm định và quyết định mua sắm, thanh lý trước đó. Giới hạn 500 máy mỗi tệp nhập, chế độ thêm mới và quyền theo EQUIPMENT_WRITE là lựa chọn triển khai của nhóm cần rà soát khi đổi phạm vi. Người dùng tiếp tục yêu cầu gỡ toàn bộ mục Nghiệp vụ tài sản, bao gồm điều chuyển và kiểm kê. Gộp tìm và chọn thiết bị, nhân sự trong một ô. Phiếu cấp vật tư mới chỉ nhận theo khoa. Các phiếu cũ vẫn giữ trong cơ sở dữ liệu.
+
 Ngày 02/12/2026, bản triển khai dùng quản lý thiết bị hoặc quản trị viên nghiệm thu độc lập và nhân viên của khoa xác nhận nhận lại máy. Khi bảo trì hoặc kiểm định không đạt, việc khắc phục được lưu đến khi ghi nhận kết quả kiểm tra lại. Q-05, Q-07 và Q-16 vẫn cần đại diện cơ sở xác nhận vai trò, tiêu chí nghiệm thu và thẩm quyền đưa từng nhóm máy trở lại vận hành. [Quy trình đang dùng](14-quy-trinh-ban-giao-va-khac-phuc.md)
 
 **Quyết định tiếp theo 01/11/2026 — DEC-19:** người dùng đã yêu cầu làm API Gateway theo SRC-01. Đã triển khai Gateway riêng, routing thật và fixture mock; xem [IMPL-23–28](13-api-gateway.md). Quyết định hoãn phần Gateway được thay thế. Q-04 vẫn mở cho tiêu chí nghiệm thu/những thành phần khác, không tự coi đã được miễn. Chưa tạo dịch vụ/deploy Gateway online trong lượt này.

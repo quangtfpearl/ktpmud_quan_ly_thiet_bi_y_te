@@ -26,7 +26,7 @@ Một kết quả không đạt tạo việc khắc phục trong cùng giao dị
 
 Khi nâng cấp, V5 đưa kết quả gần nhất còn không đạt của mỗi kế hoạch bảo trì và mỗi thiết bị kiểm định chưa thanh lý vào danh sách. Các kết quả quá khứ vẫn giữ trong nhật ký. Ngày nhận việc, hạn hoàn thành và người phụ trách chỉ được ghi khi có thao tác thực tế.
 
-## US-17 · Điều chuyển giữa hai khoa
+## US-17 · Điều chuyển giữa hai khoa (lịch sử, đã dừng)
 
 Quản lý duyệt phiếu, hệ thống giữ khoa quản lý và người phụ trách cũ trong thời gian chờ giao nhận. Nhân viên khoa đích xem được phiếu đến và xác nhận nhận máy hoặc từ chối kèm lý do. Khi nhận thành công, máy đổi khoa và phân công cũ kết thúc trong cùng giao dịch. Nếu máy phát sinh yêu cầu sửa chữa trong thời gian chờ, phải hoàn tất sửa chữa trước khi nhận. Vai trò mẫu cấp ASSET_RECEIVE cho nhân viên thuộc khoa đích. Phiếu DA_DUYET có từ trước khi nâng cấp đã đổi khoa và giữ nguyên theo quy trình cũ.
 
@@ -36,7 +36,7 @@ Ngày điều chuyển có hiệu lực từ 00:00 giờ Việt Nam (`Asia/Ho_Ch
 
 Nhóm đã chọn quản lý vật tư theo lô. Tại **Kho vật tư**, phiếu nhập nhận số lô và hạn dùng theo nhãn. Vật tư đang có số dư theo cách cũ tiếp tục nhập và cấp như trước. Lô đầu tiên được mở khi số dư cũ bằng 0, hoặc dùng mã vật tư riêng cho hàng theo lô. Mỗi lần nhập tiếp theo của mã đã theo lô cần có đủ hai trường. Hai lần nhập cùng mã vật tư và số lô phải cùng hạn dùng.
 
-Phiếu cấp lấy từ lô còn hạn có ngày hết hạn gần nhất, có thể tách số lượng qua nhiều lô. Ngày cuối trên nhãn vẫn còn hiệu lực theo giờ Việt Nam. Nếu số lượng đủ điều kiện cấp thấp hơn yêu cầu, toàn bộ phiếu bị từ chối. Tab **Tồn theo lô** hiển thị hạn dùng và số dư từng lô. Tab **Truy xuất lô** tra số lô để xem chứng từ, khoa hoặc thiết bị nhận và số lượng từng lần.
+Phiếu cấp lấy từ lô còn hạn có ngày hết hạn gần nhất, có thể tách số lượng qua nhiều lô. Ngày cuối trên nhãn vẫn còn hiệu lực theo giờ Việt Nam. Nếu số lượng đủ điều kiện cấp thấp hơn yêu cầu, toàn bộ phiếu bị từ chối. Tab **Tồn theo lô** hiển thị hạn dùng và số dư từng lô. Tab **Truy xuất lô** tra số lô để xem chứng từ, khoa nhận và số lượng từng lần. Phiếu mới chỉ cấp cho khoa.
 
 | Quy trình | Khoảng trống cần xử lý | Vấn đề cần hỏi cơ sở sử dụng |
 |---|---|---|
@@ -47,7 +47,7 @@ API nghiệp vụ đi qua Gateway hiện có. Flyway V4, V5 và V6 nâng cấp c
 
 ## Đợt 1 · Tạm ngừng máy, hẹn sửa và theo dõi lịch
 
-**Kiểm định.** Khi có việc khắc phục do kiểm định không đạt còn mở, máy chưa thanh lý hiển thị “Tạm ngừng sử dụng”. Hệ thống chặn lập, duyệt và xác nhận nhận điều chuyển. Người nhận vẫn có thể từ chối có lý do. Báo hỏng và sửa chữa vẫn thực hiện được. Người phụ trách cần ghi nhận kiểm định lại đạt và đóng từng việc theo quy tắc hiện hành. Khi hết việc kiểm định mở, máy hiển thị lại trạng thái nghiệp vụ gốc. Máy còn hỏng hoặc chờ bàn giao không tự trở lại sử dụng. Quá hạn và không đạt là hai tình huống khác nhau.
+**Kiểm định.** Khi có việc khắc phục do kiểm định không đạt còn mở, máy chưa thanh lý hiển thị “Tạm ngừng sử dụng”. Báo hỏng và sửa chữa vẫn thực hiện được. Người phụ trách cần ghi nhận kiểm định lại đạt và đóng từng việc theo quy tắc hiện hành. Khi hết việc kiểm định mở, máy hiển thị lại trạng thái nghiệp vụ gốc. Máy còn hỏng hoặc chờ bàn giao không tự trở lại sử dụng. Quá hạn và không đạt là hai tình huống khác nhau.
 
 **Chưa phục hồi.** Kỹ thuật viên ghi lý do, chi phí, hướng xử lý và ngày hẹn từ hôm nay theo giờ Việt Nam. Hệ thống giữ lần sửa và người phụ trách. Người có quyền xử lý có thể tiếp tục trên phiếu đó, kể cả khi đổi ca. Ba lựa chọn chờ gồm linh kiện, đơn vị ngoài và xử lý tiếp. Kết luận “Không thể sửa” đóng phiếu kỹ thuật kèm lý do, máy vẫn hỏng. Việc thanh lý cần phiếu riêng. Các phiếu lịch sử đã đóng giữ nguyên.
 
@@ -65,8 +65,6 @@ Một máy mới được ghi nhận ở trạng thái chưa sử dụng. Trong 
 
 Trong **Tổng quan → Chi phí sửa chữa**, chọn kỳ 7, 30, 90 hoặc 365 ngày rồi chọn khoa để xem từng máy. Biểu đồ hiển thị tổng tiền và số lần sửa đã ghi kết quả theo khoa tại thời điểm ghi. Khoản cũ thiếu thông tin khoa nằm trong nhóm “Chưa xác định khoa”. Giờ máy vẫn được lưu trong nhật ký từng thiết bị.
 
-### Phê duyệt, thu hồi lô và kiểm kê
+### Thu hồi lô
 
-- Với mua sắm, điều chuyển và thanh lý, áp dụng [phân quyền V11](15-phan-quyen-va-phe-duyet.md).
 - Tại danh sách lô, **Thu hồi lô** cần số thông báo và lý do. Phần còn lại bị khóa ngay. Vào **Truy xuất lô → Đối chiếu thu hồi** để ghi số thu về và giải thích phần chưa thu hồi theo từng lần cấp. Hàng thu về được cách ly. Số dư dùng được không tự tăng.
-- Sau khi đóng đợt, mở **Kiểm kê → Kết quả từng thiết bị → Xử lý chênh lệch** cho máy thiếu, sai khoa hoặc sai trạng thái. Lưu kết luận một lần kèm số phiếu, nội dung và người xử lý. Giữ kết quả gốc. Thao tác điều chuyển hoặc báo hỏng thực hiện qua luồng nghiệp vụ tương ứng.

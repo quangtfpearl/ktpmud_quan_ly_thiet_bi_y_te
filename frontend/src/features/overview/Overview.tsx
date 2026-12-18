@@ -5,7 +5,6 @@ import { date } from '../../lib/format';
 import { Badge, Empty, ErrorNotice, Icon, Loading } from '../../components/UI';
 import { labels } from '../workspace/schema';
 import { Performance } from './Performance';
-import { ProcurementOverview } from './ProcurementOverview';
 import { EquipmentStatusCharts } from './EquipmentStatusCharts';
 
 function RepairOverview() {
@@ -42,9 +41,9 @@ type SystemSummary = {
   accounts:number;activeAccounts:number;roles:number;
   events:{id:number;entityType:string;entityId:number;action:string;username:string;occurredAt:string}[];
 };
-const objects:Record<string,string>={users:'Tài khoản',roles:'Vai trò',procurements:'Mua sắm',liquidations:'Thanh lý',
-  transfers:'Điều chuyển',equipment:'Thiết bị',inventories:'Kiểm kê',stock_lots:'Lô vật tư'};
-const actions:Record<string,string>={CREATED:'Lập phiếu',CLOSED:'Đóng kiểm kê',ITEM_CHECKED:'Ghi kết quả',
+const objects:Record<string,string>={users:'Tài khoản',roles:'Vai trò',
+  equipment:'Thiết bị',stock_lots:'Lô vật tư'};
+const actions:Record<string,string>={ARCHIVED:'Xóa máy',RESTORED:'Khôi phục máy',CREATED:'Lập phiếu',
   ROLES_CHANGED:'Gán vai trò',PERMISSIONS_CHANGED:'Cập nhật quyền',PASSWORD_RESET:'Đặt lại mật khẩu',
   COMMISSION_ACCEPT:'Nghiệm thu',COMMISSION_RECEIVE:'Nhận máy',COMMISSION_RETURN:'Trả hồ sơ'};
 function SystemOverview({revision}:{revision:number}){
@@ -78,7 +77,7 @@ function SystemOverview({revision}:{revision:number}){
 export function Overview({ user }: { user: User }) {
   const [revision, setRevision] = useState(0);
   const admin=user.roles.includes('ADMIN');
-  const director=user.roles.includes('DIRECTOR') && user.permissions.includes('ASSET_DECIDE');
+  const director=user.roles.includes('DIRECTOR');
   const management = director || user.roles.includes('EQUIPMENT_MANAGER');
   const technician = !management && user.roles.includes('TECHNICIAN');
   const customRole = !management && !technician && !user.roles.includes('DEPARTMENT_STAFF');
@@ -87,18 +86,14 @@ export function Overview({ user }: { user: User }) {
   return <>
     <div className="page-title"><div><h1>Tổng quan vận hành</h1>
       <p>{admin?'Quản trị tài khoản, phân quyền và theo dõi hoạt động hệ thống.':
-        director?'Ban giám đốc · Theo dõi toàn viện và quyết định mua sắm, thanh lý sau thẩm định.':
-        management ? 'Quản lý thiết bị các khoa và thẩm định đề xuất mua sắm, thanh lý.' :
+        director?'Ban giám đốc · Theo dõi tình trạng thiết bị và chi phí sửa chữa toàn viện.':
+        management ? 'Theo dõi thiết bị, tình trạng vận hành và chi phí sửa chữa theo khoa.' :
         technician ? 'Theo dõi các yêu cầu sửa chữa và số phiếu chờ tiếp nhận.' : 'Theo dõi thiết bị tại khoa bạn đang công tác.'}</p>
     </div><button className="button secondary" onClick={() => setRevision(n => n+1)}><Icon name="refresh" size={17}/>Cập nhật</button></div>
     {admin && <SystemOverview revision={revision}/>}
-    {director && <div className="director-links"><a className="button secondary" href="#/assets">Sổ mua sắm</a>
-      <a className="button secondary" href="#/assets/liquidations">Phiếu thanh lý</a></div>}
     {showEquipment && <>
-      {director && <ProcurementOverview user={user} revision={revision}/>}
       <EquipmentStatusCharts revision={revision} wardView={!management}/>
       {management && (director||user.permissions.includes('ASSET_MANAGE')) && <Performance revision={revision}/>}
-      {(management || customRole) && user.permissions.includes('ASSET_MANAGE') && <ProcurementOverview user={user} revision={revision}/>}
     </>}
     {showRepairs && <RepairOverview key={revision}/>}
     {!admin && !showEquipment && !showRepairs && <p>Chọn một mục trong thanh điều hướng để tiếp tục.</p>}

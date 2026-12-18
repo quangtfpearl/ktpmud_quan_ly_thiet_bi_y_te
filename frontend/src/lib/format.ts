@@ -1,5 +1,5 @@
 export const equipmentStatuses: Record<string, string> = {
-  TAM_NGUNG: 'Tạm ngừng sử dụng', CHUA_SU_DUNG: 'Chưa sử dụng', DANG_SU_DUNG: 'Đang sử dụng', HONG: 'Báo hỏng', BAO_TRI: 'Đang sửa chữa', DA_THANH_LY: 'Đã thanh lý',
+  TAM_NGUNG: 'Tạm ngừng sử dụng', CHUA_SU_DUNG: 'Chưa sử dụng', DANG_SU_DUNG: 'Đang sử dụng', HONG: 'Báo hỏng', BAO_TRI: 'Đang sửa chữa', DA_THANH_LY: 'Đã ngừng sử dụng (cũ)',
 };
 export const repairStatuses: Record<string, string> = { CHO_XU_LY: 'Chờ tiếp nhận', DANG_SUA: 'Đang sửa chữa', CHO_NGHIEM_THU: 'Chờ nghiệm thu', CHO_BAN_GIAO: 'Chờ khoa nhận lại', CHO_LINH_KIEN: 'Chờ linh kiện', CHO_DON_VI_NGOAI: 'Chờ đơn vị ngoài', CHO_TIEP_TUC: 'Chờ xử lý tiếp', KHONG_THE_SUA: 'Không thể sửa', DA_XU_LY: 'Đã hoàn tất' };
 export const priorities: Record<string, string> = { CAO: 'Cao', TRUNG_BINH: 'Trung bình', THAP: 'Thấp' };

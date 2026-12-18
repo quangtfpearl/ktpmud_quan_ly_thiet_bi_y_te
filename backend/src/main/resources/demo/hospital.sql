@@ -61,17 +61,6 @@ INSERT INTO repairs(repair_request_id,equipment_id,performed_by_user_id,start_da
 SELECT r.id,r.equipment_id,u.id,now()-interval '1 day'
 FROM repair_requests r CROSS JOIN users u WHERE r.status='DANG_SUA' AND u.username='technician';
 
--- Amounts and quantities illustrate the workflow. They are not supplier quotes.
-INSERT INTO procurement_requests(department_id,requested_by_user_id,title,estimated_cost,request_date,status,device_id,requested_quantity)
-SELECT d.id,u.id,p.title,p.cost,current_date-p.days_ago,'CHO_THAM_DINH',v.id,p.qty
-FROM (VALUES
-  ('HSTC','staff','VENT','Bổ sung máy thở cho khu hồi sức',1,480000000,4),
-  ('HSTC','staff','SYR','Bổ sung bơm tiêm điện cho hai buồng điều trị',4,72000000,2),
-  ('TM','admin','HOL','Trang bị máy ghi điện tim Holter cho phòng thăm dò chức năng',2,96000000,3),
-  ('CC','admin','DEF','Bổ sung máy sốc điện cho khu tiếp nhận cấp cứu',1,118000000,1)
-) AS p(ward,requester,device,title,qty,cost,days_ago)
-JOIN departments d ON d.code=p.ward JOIN devices v ON v.code=p.device JOIN users u ON u.username=p.requester;
-
 INSERT INTO units(name) VALUES ('Hộp'),('Cuộn'),('Bộ');
 INSERT INTO supply_categories(code,name,unit_id)
 SELECT s.code,s.name,u.id FROM (VALUES

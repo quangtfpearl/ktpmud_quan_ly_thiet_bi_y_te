@@ -49,10 +49,11 @@ public class RepairService {
     @Transactional
     public Map<String,Object> create(CurrentUser user,RequestInput input) {
         user.require("REPAIR_REQUEST"); scope.equipment(user,input.equipmentId());
-        var equipment=db.one("SELECT status FROM equipments WHERE id=:id FOR UPDATE",Db.params("id",input.equipmentId()));
+        var equipment=db.one("SELECT status,archived_at FROM equipments WHERE id=:id FOR UPDATE",Db.params("id",input.equipmentId()));
         scope.equipment(user,input.equipmentId());
         if(db.scalar("SELECT count(*) FROM equipment_commissioning WHERE equipment_id=:id AND stage<>'DA_NHAN'",Db.params("id",input.equipmentId()))>0)
             throw ApiException.conflict("Máy chưa bàn giao. Hãy ghi nhận vấn đề ở bước nghiệm thu.");
+        if(equipment.get("archivedAt")!=null)throw ApiException.conflict("Không thể báo hỏng máy đã xóa.");
         if("DA_THANH_LY".equals(equipment.get("status"))) throw ApiException.conflict("Thiết bị đã thanh lý.");
         if(db.scalar("SELECT count(*) FROM repair_requests WHERE equipment_id=:id AND status NOT IN ('DA_XU_LY','KHONG_THE_SUA')",Db.params("id",input.equipmentId()))>0) throw ApiException.conflict("Thiết bị đang có yêu cầu chưa xử lý xong.");
         long id=db.insert("""

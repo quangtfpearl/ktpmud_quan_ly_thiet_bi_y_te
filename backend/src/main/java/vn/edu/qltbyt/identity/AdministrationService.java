@@ -45,7 +45,7 @@ public class AdministrationService {
         if(id!=null){var old=db.one("SELECT * FROM roles WHERE id=:id FOR UPDATE",Db.params("id",id));if(Set.of("ADMIN","DIRECTOR").contains(old.get("name")))throw ApiException.bad("Vai trò quản trị và Ban giám đốc được giữ cố định.");domain.version(old,in.version());if(!name.equals(old.get("name")))throw ApiException.bad("Không đổi mã vai trò đã tạo.");}
         for(long permission:ids){
             var p=db.one("SELECT name FROM permissions WHERE id=:id",Db.params("id",permission));
-            if(Set.of("USER_MANAGE","ASSET_DECIDE").contains(p.get("name")))throw ApiException.bad("Quyền này chỉ dành cho vai trò hệ thống tương ứng.");
+            if("USER_MANAGE".equals(p.get("name")))throw ApiException.bad("Quyền này chỉ dành cho vai trò hệ thống tương ứng.");
         }
         String description=in.text("description",255,false);
         if(id==null)id=db.insert("INSERT INTO roles(name,description) VALUES(:name,:description) RETURNING id",Db.params("name",name,"description",description));
@@ -61,7 +61,7 @@ public class AdministrationService {
             """,Map.of());
         summary.put("events",db.list("""
             SELECT e.id,e.entity_type,e.entity_id,e.action,e.occurred_at,u.username
-            FROM operation_events e JOIN users u ON u.id=e.actor_id ORDER BY e.id DESC LIMIT 15
+            FROM operation_events e JOIN users u ON u.id=e.actor_id WHERE e.entity_type NOT IN ('procurements','liquidations','transfers','inventories') ORDER BY e.id DESC LIMIT 15
             """,Map.of()));
         return summary;
     }

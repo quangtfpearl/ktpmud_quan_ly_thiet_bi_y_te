@@ -56,16 +56,6 @@ FROM repair_requests r JOIN equipments e ON e.id=r.equipment_id
 JOIN departments d ON d.id=e.department_id CROSS JOIN users u
 WHERE d.code IN ('BV26-HSTC','BV26-CC','BV26-TM','BV26-CDHA','BV26-GMHS','BV26-XN') AND r.status='DANG_SUA' AND u.username='technician';
 
-INSERT INTO procurement_requests(department_id,requested_by_user_id,title,estimated_cost,request_date,status,device_id,requested_quantity)
-SELECT d.id,u.id,p.title,p.cost,current_date-p.days_ago,'CHO_THAM_DINH',v.id,p.qty
-FROM (VALUES
-  ('HSTC','staff','VENT','Bổ sung máy thở cho khu hồi sức',1,480000000,4),
-  ('HSTC','staff','SYR','Bổ sung bơm tiêm điện cho hai buồng điều trị',4,72000000,2),
-  ('TM','admin','HOL','Trang bị máy ghi điện tim Holter cho phòng thăm dò chức năng',2,96000000,3),
-  ('CC','admin','DEF','Bổ sung máy sốc điện cho khu tiếp nhận cấp cứu',1,118000000,1)
-) AS p(ward,requester,device,title,qty,cost,days_ago)
-JOIN departments d ON d.code='BV26-'||p.ward JOIN devices v ON v.code='BV26-'||p.device JOIN users u ON u.username=p.requester;
-
 INSERT INTO units(name) VALUES ('Hộp'),('Cuộn'),('Bộ') ON CONFLICT(name) DO NOTHING;
 INSERT INTO supply_categories(code,name,unit_id)
 SELECT 'BV26-'||s.code,s.name,u.id FROM (VALUES

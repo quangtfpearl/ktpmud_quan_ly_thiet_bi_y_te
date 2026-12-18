@@ -14,7 +14,7 @@ public class CareService {
     private String table(String kind){return switch(kind){case "warranties"->"warranties";case "maintenances"->"maintenances";case "inspections"->"equipment_inspections";default->throw ApiException.missing();};}
     public PageResult<Map<String,Object>> list(CurrentUser u,String kind,Long equipment,int page,int size){
         u.require("EQUIPMENT_READ");PageResult.validate(page,size);String t=table(kind);
-        String w=" WHERE "+scope.equipmentPredicate(u,"e")+(equipment==null?"":" AND e.id=:equipment");
+        String w=" WHERE e.archived_at IS NULL AND "+scope.equipmentPredicate(u,"e")+(equipment==null?"":" AND e.id=:equipment");
         var p=Db.params("scopeUser",u.id(),"equipment",equipment,"limit",size,"offset",(long)page*size);
         String base=" FROM "+t+" c JOIN equipments e ON e.id=c.equipment_id";
         return PageResult.of(db.list("SELECT c.*,e.code AS equipment_code,e.title AS equipment_title"+base+w+" ORDER BY c.id DESC LIMIT :limit OFFSET :offset",p),page,size,db.scalar("SELECT count(*)"+base+w,p));
@@ -107,17 +107,17 @@ public class CareService {
         String sql="""
             SELECT *, CASE WHEN due_date < :today THEN 'QUA_HAN' WHEN due_date = :today THEN 'HOM_NAY' ELSE 'SAP_DEN' END AS timing FROM (
               SELECT 'BAO_HANH' AS kind,w.id,e.id AS equipment_id,e.code AS equipment_code,e.title,w.end_date AS due_date
-              FROM warranties w JOIN equipments e ON e.id=w.equipment_id WHERE %s AND e.status<>'DA_THANH_LY'
+              FROM warranties w JOIN equipments e ON e.id=w.equipment_id WHERE %s AND e.archived_at IS NULL AND e.status<>'DA_THANH_LY'
               UNION ALL
               SELECT 'KIEM_DINH',i.id,e.id,e.code,e.title,i.next_inspection_date
               FROM equipment_inspections i JOIN equipments e ON e.id=i.equipment_id
-              WHERE %s AND e.status<>'DA_THANH_LY' AND NOT EXISTS(SELECT 1 FROM equipment_inspections newer WHERE newer.equipment_id=i.equipment_id AND (newer.inspection_date,newer.id)>(i.inspection_date,i.id))
+              WHERE %s AND e.archived_at IS NULL AND e.status<>'DA_THANH_LY' AND NOT EXISTS(SELECT 1 FROM equipment_inspections newer WHERE newer.equipment_id=i.equipment_id AND (newer.inspection_date,newer.id)>(i.inspection_date,i.id))
               UNION ALL
               SELECT 'BAO_TRI',m.id,e.id,e.code,e.title,
                 CASE WHEN l.last_date IS NULL THEN m.start_date WHEN m.frequency_months IS NOT NULL THEN (l.last_date+make_interval(months=>m.frequency_months))::date END
               FROM maintenances m JOIN equipments e ON e.id=m.equipment_id
               LEFT JOIN LATERAL(SELECT (max(performed_date) AT TIME ZONE 'UTC')::date AS last_date FROM maintenance_logs WHERE maintenance_id=m.id) l ON true
-              WHERE %s AND e.status<>'DA_THANH_LY'
+              WHERE %s AND e.archived_at IS NULL AND e.status<>'DA_THANH_LY'
             ) schedules WHERE
             """.formatted(scoped,scoped,scoped) + window + (kind==null ? "" : " AND kind=:kind");
         return new Schedule(sql,params);

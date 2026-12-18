@@ -1,5 +1,7 @@
 # Rà soát thiết kế dữ liệu
 
+**Schema V12.** [Migration](../backend/src/main/resources/db/migration/V12__equipment_archive.sql) thêm archived_at, archived_by, archive_reason vào equipments và view equipment_operations. Ghi lịch sử xóa và khôi phục vào operation_events. Mã máy vẫn duy nhất. Giữ bảng procurement_requests, liquidations cho dữ liệu cũ và gỡ hai quyền tương ứng. Các bảng equipment_transfers, inventories và inventory_items giữ nguyên để bảo toàn lịch sử. Cấp phát mới bắt buộc department_id và để trống equipment_id. Dữ liệu cũ theo máy được giữ nguyên để truy xuất lô.
+
 V7 bổ sung stock_lots và stock_movement_lots. Số lô duy nhất trong từng mã vật tư. Mỗi dòng phân bổ liên kết một bút toán với một lô và số lượng tương ứng. Migration giữ nguyên các bút toán và số dư trước V7.
 
 V4 bổ sung nghiệm thu và bàn giao trên từng lần sửa, V5 liên kết việc khắc phục với nhật ký hoặc bản kiểm định gốc và bằng chứng kiểm tra lại, V6 bổ sung kết quả giao nhận trên phiếu điều chuyển. [Quy tắc dữ liệu và cách giữ lịch sử](14-quy-trinh-ban-giao-va-khac-phuc.md)

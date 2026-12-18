@@ -19,7 +19,7 @@ const percent = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFracti
 function EquipmentTotals({rows}: {rows: Row[]}) {
   const sum = (key: keyof Counts) => rows.reduce((n,row) => n + row[key],0);
   const cards = [
-    {label:'Tổng máy chưa thanh lý', count:rows.reduce((n,row) => n + total(row),0), icon:'equipment', color:'teal'},
+    {label:'Tổng máy đang theo dõi', count:rows.reduce((n,row) => n + total(row),0), icon:'equipment', color:'teal'},
     {label:'Đang sử dụng', count:sum('inUse'), icon:'check', color:'green'},
     {label:'Tạm ngừng sử dụng', count:sum('suspended'), icon:'alert', color:'purple'},
     {label:'Thiết bị báo hỏng', count:sum('broken'), icon:'alert', color:'red'},
@@ -95,7 +95,7 @@ export function EquipmentStatusCharts({revision, wardView}: {revision: number; w
     {!wardView && rows && <EquipmentTotals rows={rows}/>}
     <section className="panel eq-charts" aria-labelledby="eq-status-title">
     <h2 id="eq-status-title">{wardView ? 'Thiết bị tại khoa công tác' : 'Tình trạng thiết bị theo khoa'}</h2>
-    <p className="eq-note">Số máy theo trạng thái hiện tại, đã loại trừ thiết bị thanh lý.</p>
+    <p className="eq-note">Chỉ tính thiết bị đang được theo dõi tại mỗi khoa.</p>
     {error ? <ErrorNotice error={error}/> : !rows ? <Loading/> : !selected ? <p>Chưa có khoa trong phạm vi truy cập.</p> :
       <div className={wardView ? 'eq-ward-detail' : 'eq-columns'}>
         {wardView && wards.length > 1 && <label className="eq-filter">Khoa công tác
@@ -122,7 +122,7 @@ export function EquipmentStatusCharts({revision, wardView}: {revision: number; w
         <section id="eq-ward-detail" ref={detail} aria-labelledby="eq-detail-title">
           <h3 id="eq-detail-title">{selected.name}</h3>
           <p className="eq-note">{wardView && <strong>{total(selected.counts)} máy · </strong>}Tỷ lệ tính trên tổng số máy của từng loại.</p>
-          {!devices.length ? <p>Khoa chưa có thiết bị hoặc đã thanh lý toàn bộ.</p> :
+          {!devices.length ? <p>Khoa chưa có thiết bị đang theo dõi.</p> :
             <div className="eq-devices">{devices.map(row =>
               <article key={row.deviceId}>
                 <div className="eq-row-title"><strong>{row.deviceName}</strong><b>{total(row)} máy</b></div>
